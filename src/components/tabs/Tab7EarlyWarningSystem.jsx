@@ -152,7 +152,9 @@ export function Tab7EarlyWarningSystem() {
     hargaArusSyncSource,
     refreshEwsData,
     isLoading,
+    theme,
   } = useDashboardStore();
+  const isOnDarkCanvas = theme === 'dark' || theme === 'slate';
 
   // ── Sub-Tab Switcher ('ews_lama' | 'harga_arus') ──────────────────────────
   const [subTab, setSubTab] = useState('ews_lama');
@@ -281,92 +283,48 @@ export function Tab7EarlyWarningSystem() {
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
 
-      {/* ── Header Banner ─────────────────────────────────────────────────── */}
-      <div className="bg-[#0A2E5C] text-white rounded-2xl px-5 py-3 shadow-md border border-[#071D3D] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 text-[#C89B3C] flex items-center justify-center shrink-0">
-            <Landmark className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-base sm:text-lg font-black tracking-wider uppercase text-white m-0 leading-tight">
-              EARLY WARNING SYSTEM ARUS DAN HARGA PANGAN DIY
-            </h1>
-            <p className="text-[10px] text-[#B3D4F2] mt-0.5">
-              {activeSyncSource}
-              {activeSyncTime && ` · Synced: ${activeSyncTime}`}
-            </p>
-          </div>
+      {/* ── Page Title (konsisten dengan tab lain) ───────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
+        <div>
+          <h1 className={`text-2xl sm:text-[26px] font-extrabold tracking-tight leading-tight ${isOnDarkCanvas ? 'text-white' : 'text-[#0F172A]'}`}>
+            Early Warning System
+          </h1>
+          <p className={`text-xs mt-1 ${isOnDarkCanvas ? 'text-slate-300' : 'text-[#64748B]'}`}>
+            Arus &amp; harga pangan DIY{activeSyncTime ? ` · Sinkron terakhir ${activeSyncTime}` : ''}
+          </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            onClick={() => refreshEwsData(subTab === 'ews_lama' ? ONEDRIVE_EWS_URL : ONEDRIVE_HARGA_ARUS_URL)}
-            disabled={isLoading}
-            className="flex items-center gap-1.5 bg-[#C89B3C]/20 hover:bg-[#C89B3C]/30 border border-[#C89B3C]/40 text-[#C89B3C] text-[10px] font-bold px-3 py-1.5 rounded-full transition-colors cursor-pointer disabled:opacity-50"
-            title="Sinkronkan data EWS dari OneDrive"
+        <button
+          onClick={() => refreshEwsData(subTab === 'ews_lama' ? ONEDRIVE_EWS_URL : ONEDRIVE_HARGA_ARUS_URL)}
+          disabled={isLoading}
+          title={`Sinkronkan dari ${activeSyncSource}`}
+          className="h-9 px-4 flex items-center gap-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-full shadow-xs transition-all cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          <span>{isLoading ? 'Menyinkronkan...' : 'Refresh EWS'}</span>
+        </button>
+      </div>
+
+      {/* ── Active EWS Scope Pill + Source (Sub-tab Harga PIHPS & Arus hidden) ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-white border border-[#E2E8F0] shadow-2xs text-xs font-semibold text-[#0F172A]">
+          <Activity className="w-3.5 h-3.5 text-[#2563EB]" />
+          <span>Early Warning (ALPS PIHPS)</span>
+          <span className="text-[10px] font-medium text-[#94A3B8]">2019–2026</span>
+        </div>
+
+        <div className={`hidden md:flex items-center gap-1.5 text-[11px] ${isOnDarkCanvas ? 'text-slate-300' : 'text-[#64748B]'}`}>
+          <Info className="w-3.5 h-3.5 shrink-0" />
+          <span
+            title="Skor ALPS dihitung ulang dari harga PIHPS dengan rumus ALPS (Residual / SD Residual), bukan angka resmi workbook. Sheet Model_ALPS di file sumber belum terisi, sehingga angka dapat berbeda dari perhitungan resmi."
+            className="cursor-help underline decoration-dotted underline-offset-2"
           >
-            <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>{isLoading ? 'Mengunduh...' : 'Refresh EWS'}</span>
-          </button>
-          <span className="text-[10px] font-bold text-[#C89B3C] bg-white/10 px-3 py-1 rounded-full border border-[#C89B3C]/40 hidden sm:inline-block">
-            BI TPID Early Warning Engine
+            Skor ALPS = estimasi dashboard
+          </span>
+          <span className="opacity-50">·</span>
+          <span className="truncate max-w-[260px]">
+            ALPS EWS DIY PIHPS AB29092026.xlsx
           </span>
         </div>
-      </div>
-
-      {/* ── Sub-Tab Navigation Switcher ───────────────────────────────────── */}
-      <div className="bg-white rounded-2xl p-1.5 border border-[#E4E7EC] shadow-2xs flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            onClick={() => setSubTab('ews_lama')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              subTab === 'ews_lama'
-                ? 'bg-[#0A2E5C] text-white shadow-xs'
-                : 'text-[#475467] hover:text-[#101828] hover:bg-[#F2F4F7]'
-            }`}
-          >
-            <Activity className={`w-3.5 h-3.5 ${subTab === 'ews_lama' ? 'text-[#C89B3C]' : 'text-[#667085]'}`} />
-            <span>1. Early Warning System (ALPS PIHPS)</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-              subTab === 'ews_lama' ? 'bg-white/15 text-[#C89B3C]' : 'bg-[#F2F4F7] text-[#475467]'
-            }`}>
-              2019–2026 &bull; PB, PE &amp; PROD
-            </span>
-          </button>
-
-          <button
-            onClick={() => setSubTab('harga_arus')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              subTab === 'harga_arus'
-                ? 'bg-[#0A2E5C] text-white shadow-xs'
-                : 'text-[#475467] hover:text-[#101828] hover:bg-[#F2F4F7]'
-            }`}
-          >
-            <Table2 className={`w-3.5 h-3.5 ${subTab === 'harga_arus' ? 'text-[#C89B3C]' : 'text-[#667085]'}`} />
-            <span>2. Hubungan Harga PIHPS &amp; Arus Perdagangan</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-              subTab === 'harga_arus' ? 'bg-white/15 text-[#C89B3C]' : 'bg-[#F2F4F7] text-[#475467]'
-            }`}>
-              Mingguan 2026 &bull; PE &amp; PB
-            </span>
-          </button>
-        </div>
-
-        <div className="hidden md:flex items-center gap-2 pr-2 text-[11px] text-[#667085]">
-          {subTab === 'ews_lama' ? (
-            <span>Sumber: <strong className="text-[#101828]">Dashboard ALPS EWS DIY PIHPS AB29092026.xlsx</strong></span>
-          ) : (
-            <span>Sumber: <strong className="text-[#101828]">Dashboard Hubungan Harga dan Arus Perdagangan.xlsx</strong></span>
-          )}
-        </div>
-      </div>
-
-      {/* Skor ALPS di tab ini dihitung ulang di dashboard: nilai Model_ALPS di workbook sumber belum terisi hasil hitung */}
-      <div className="flex items-start gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl text-[10.5px] text-amber-800">
-        <Info className="w-4 h-4 shrink-0 mt-0.5" />
-        <span>
-          <strong>Skor ALPS = estimasi dashboard.</strong> Dihitung ulang dari harga PIHPS dengan rumus ALPS (Residual / SD Residual),
-          bukan angka resmi workbook. Nilai pada sheet Model_ALPS di file sumber belum terisi hasil hitung, sehingga angka dapat berbeda dari perhitungan resmi.
-        </span>
       </div>
 
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -376,232 +334,250 @@ export function Tab7EarlyWarningSystem() {
       {subTab === 'ews_lama' && (
         <div className="space-y-4">
 
-          {/* ── KPI Cards Row ──────────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {/* ── 4-CARD KPI ROW (Streamline-Inspired Consistent Top Hierarchy!) ── */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-            {/* Normal */}
-            <div className="clean-card p-3 bg-white border-l-4 border-l-[#12B76A] flex items-center justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-[#667085] block">Jumlah Normal</span>
-                <span className="text-2xl font-black text-[#101828] tabular-nums">{normalCount}</span>
+            {/* 1. Status EWS DIY (Vibrant Blue Focal Card) */}
+            <div className="kpi-blue-card p-5 flex flex-col justify-between gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-blue-100">Status EWS DIY</span>
+                <div className="w-9 h-9 rounded-full bg-white text-[#1D4ED8] flex items-center justify-center shrink-0 shadow-xs">
+                  <AlertOctagon className="w-4 h-4" />
+                </div>
               </div>
-              <div className="w-9 h-9 rounded-full bg-[#E8F5E9] text-[#12B76A] flex items-center justify-center shrink-0">
-                <Bell className="w-4 h-4 fill-[#12B76A]" />
-              </div>
-            </div>
-
-            {/* Watch */}
-            <div className="clean-card p-3 bg-white border-l-4 border-l-[#F59E0B] flex items-center justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-[#667085] block">Watch</span>
-                <span className="text-2xl font-black text-[#101828] tabular-nums">{watchCount}</span>
-              </div>
-              <div className="w-9 h-9 rounded-full bg-[#FEF3C7] text-[#F59E0B] flex items-center justify-center shrink-0">
-                <Bell className="w-4 h-4 fill-[#F59E0B]" />
-              </div>
-            </div>
-
-            {/* Warning */}
-            <div className="clean-card p-3 bg-white border-l-4 border-l-[#F97316] flex items-center justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-[#667085] block">Warning</span>
-                <span className="text-2xl font-black text-[#101828] tabular-nums">{warningCount}</span>
-              </div>
-              <div className="w-9 h-9 rounded-full bg-[#FFEDD5] text-[#F97316] flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-4 h-4 fill-[#F97316]" />
-              </div>
-            </div>
-
-            {/* Critical */}
-            <div className="clean-card p-3 bg-white border-l-4 border-l-[#F04438] flex items-center justify-between">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-[#667085] block">Critical</span>
-                <span className="text-2xl font-black text-[#F04438] tabular-nums">{criticalCount}</span>
-              </div>
-              <div className={`w-9 h-9 rounded-full bg-[#FEE4E2] text-[#F04438] flex items-center justify-center shrink-0 ${criticalCount > 0 ? 'animate-pulse' : ''}`}>
-                <AlertOctagon className="w-4 h-4 fill-[#F04438]" />
-              </div>
-            </div>
-
-            {/* Status EWS DIY */}
-            <div className="clean-card p-3 bg-white border border-[#E2E8F0] flex flex-col justify-center items-center text-center gap-1.5">
-              <span className="text-[10px] uppercase font-semibold text-[#667085]">Status EWS DIY</span>
-              <div className={`w-full py-1.5 rounded-xl ${statusBg} text-white font-black text-xs tracking-wider uppercase shadow-sm`}>
+              <div className="text-2xl font-extrabold text-white tracking-tight uppercase">
                 {overallStatus}
               </div>
+              <div className="text-[11px] text-blue-100/90 font-medium truncate">
+                {heatmapData.length} komoditas pantauan aktif
+              </div>
             </div>
 
-            {/* Komoditas Paling Kritis */}
-            <div className="clean-card p-3 bg-white border border-[#E2E8F0] flex flex-col justify-center items-center text-center gap-1.5">
-              <span className="text-[10px] uppercase font-semibold text-[#C53030]">Komoditas Paling Kritis</span>
-              <div className="w-full py-1.5 px-2 rounded-xl bg-[#F97316] text-white font-bold text-[11px] truncate shadow-sm" title={mostCriticalName}>
+            {/* 2. Critical & Warning */}
+            <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#64748B]">Critical &amp; Warning</span>
+                <div className={`w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 ${criticalCount > 0 ? 'animate-pulse' : ''}`}>
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-3">
+                <span className="text-2xl font-extrabold text-rose-600 tabular-nums">{criticalCount} <span className="text-xs font-semibold text-[#64748B]">Critical</span></span>
+                <span className="text-lg font-bold text-orange-600 tabular-nums">· {warningCount} <span className="text-xs font-semibold text-[#64748B]">Warning</span></span>
+              </div>
+              <div className="text-[11px] text-[#64748B] font-medium">
+                Komoditas berisiko tinggi &amp; siaga
+              </div>
+            </div>
+
+            {/* 3. Watch & Normal */}
+            <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#64748B]">Watch &amp; Normal</span>
+                <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <Bell className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-3">
+                <span className="text-2xl font-extrabold text-emerald-600 tabular-nums">{normalCount} <span className="text-xs font-semibold text-[#64748B]">Normal</span></span>
+                <span className="text-lg font-bold text-amber-600 tabular-nums">· {watchCount} <span className="text-xs font-semibold text-[#64748B]">Watch</span></span>
+              </div>
+              <div className="text-[11px] text-[#64748B] font-medium">
+                Harga stabil &amp; dalam pantauan rutin
+              </div>
+            </div>
+
+            {/* 4. Komoditas Paling Kritis */}
+            <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#64748B]">Prioritas Pengendalian</span>
+                <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+                  <Activity className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-lg font-extrabold text-[#2563EB] leading-snug truncate" title={mostCriticalName}>
                 {mostCriticalName}
+              </div>
+              <div className="text-[11px] text-[#64748B] font-medium truncate">
+                Periode: {ewsDatabase?.meta?.periodeData || 'Jan 2019 – Nov 2026'}
               </div>
             </div>
 
           </div>
 
-          {/* Executive Intelligence AI Box for EWS */}
-          <ExecutiveIntelligenceBox tabId="tab7" title="Executive Intelligence · Early Warning System & Risk Analytics" />
+          {/* Executive Intelligence Box for EWS */}
+          <ExecutiveIntelligenceBox
+            tabId="tab7"
+            title="Ringkasan Analisis & Rekomendasi Kebijakan EWS"
+            customMetrics={{ ewsMetrics, ewsKomoditas, ewsTipeResponden }}
+          />
 
-          {/* ── Middle Grid: Slicers | Heatmap Table | Risk Map ───────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-            {/* Left: Independent EWS Slicers */}
-            <div className="lg:col-span-3 clean-card p-4 bg-white space-y-4 border border-[#E2E8F0]">
-              <div className="flex items-center gap-2 pb-2 border-b border-[#E4E7EC]">
-                <SlidersHorizontal className="w-4 h-4 text-[#0D3E77]" />
-                <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">Filter EWS</h3>
+          {/* ── Horizontal Pill Filter Toolbar for EWS ───────────────────────── */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="h-9 px-3.5 rounded-full bg-white border border-[#E2E8F0] shadow-2xs flex items-center gap-2 text-xs font-semibold text-[#334155] select-none">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#0EA5E9]" />
+                <span>Filter EWS</span>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-[#344054] mb-1.5">Komoditas</label>
-                <select
-                  value={ewsKomoditas}
-                  onChange={e => setEwsKomoditas(e.target.value)}
-                  className="w-full bg-[#F8FAFC] border border-[#D0D5DD] focus:border-[#1E74C7] text-xs font-medium text-[#101828] rounded-xl px-3 py-2 outline-none"
-                >
-                  <option value="All">All</option>
-                  {komoditasList.map(k => (
-                    <option key={k} value={k}>{k}</option>
-                  ))}
-                </select>
-              </div>
+              <select
+                value={ewsKomoditas}
+                onChange={e => setEwsKomoditas(e.target.value)}
+                aria-label="Pilih Komoditas EWS"
+                className="h-9 px-3.5 pr-8 rounded-full bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] shadow-2xs text-xs font-medium text-[#101828] outline-none cursor-pointer transition-all max-w-[230px] truncate"
+              >
+                <option value="All">Semua Komoditas EWS</option>
+                {komoditasList.map(k => (
+                  <option key={k} value={k}>{k}</option>
+                ))}
+              </select>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-[#344054] mb-1.5">Tipe Responden</label>
-                <select
-                  value={ewsTipeResponden}
-                  onChange={e => setEwsTipeResponden(e.target.value)}
-                  className="w-full bg-[#F8FAFC] border border-[#D0D5DD] focus:border-[#1E74C7] text-xs font-medium text-[#101828] rounded-xl px-3 py-2 outline-none"
-                >
-                  <option value="All">All</option>
-                  <option value="PB">Pedagang Besar (PB)</option>
-                  <option value="PE">Pedagang Eceran (PE)</option>
-                  <option value="PROD">Produsen (PROD)</option>
-                </select>
-              </div>
-
-              <div className="pt-1 text-[10px] text-[#0D3E77] leading-relaxed bg-[#F2F7FD] p-2.5 rounded-xl border border-[#B3D4F2] space-y-1">
-                <p className="font-bold">💡 Prinsip Riset (Worst-Case Aggregation):</p>
-                <p className="text-[#344054]">
-                  Pada mode <strong>All</strong>, sistem mengambil risiko tertinggi (terburuk) di antara PB, PE, dan PROD. Komoditas yang tampak normal di produsen namun tertekan di pedagang besar akan diangkat ke status pengawasan, sehingga jumlah <em>Normal</em> pada All secara logis lebih sedikit.
-                </p>
-              </div>
-
-              {/* Data Source Info */}
-              <div className="pt-1 text-[10px] leading-relaxed bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0] space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-[#344054]">
-                  <Database className="w-3 h-3 text-[#0D3E77]" />
-                  <span>Database 2A (EWS ALPS)</span>
-                </div>
-                <p className="text-[#667085]">
-                  {isUsingDefault
-                    ? '⚠️ Menggunakan seed data default. Muat file EWS Excel untuk data aktual.'
-                    : `✅ Database aktif: ${heatmapData.length} komoditas (${ewsDatabase?.meta?.periodeData || 'Jan 2019 – Nov 2026'}).`}
-                </p>
-              </div>
+              <select
+                value={ewsTipeResponden}
+                onChange={e => setEwsTipeResponden(e.target.value)}
+                aria-label="Pilih Tipe Responden EWS"
+                className="h-9 px-3.5 pr-8 rounded-full bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] shadow-2xs text-xs font-medium text-[#101828] outline-none cursor-pointer transition-all"
+              >
+                <option value="All">Semua Pelaku (Worst-Case)</option>
+                <option value="PB">Pedagang Besar (PB)</option>
+                <option value="PE">Pedagang Eceran (PE)</option>
+                <option value="PROD">Produsen (PROD)</option>
+              </select>
             </div>
 
-            {/* Middle: Heatmap Table */}
-            <div className="lg:col-span-5 clean-card p-4 bg-white flex flex-col border border-[#E2E8F0]">
-              <h3 className="text-xs font-bold text-[#101828] tracking-tight pb-2 border-b border-[#E4E7EC] text-center mb-2">
-                Early Warning System Harga Komoditas di DIY
-              </h3>
+            <div className="flex items-center gap-2 text-[11px] text-[#64748B]">
+              <Database className="w-3.5 h-3.5 text-[#2563EB]" />
+              <span title="Pada mode All, sistem mengambil risiko tertinggi di antara PB, PE, dan PROD (Worst-Case Aggregation).">
+                {isUsingDefault ? 'Seed Data EWS' : `Database 2A Aktif (${heatmapData.length} komoditas)`}
+              </span>
+            </div>
+          </div>
 
-              {heatmapData.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-[#667085] text-xs">
-                  Tidak ada data EWS yang tersedia.
+          {/* ── Middle Grid: Heatmap Table (7 cols) | Risk Map (5 cols) ──────── */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            {/* Left: Heatmap Table */}
+            <div className="lg:col-span-7 clean-card p-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
+                      Matriks Heatmap EWS Harga Komoditas DIY
+                    </h3>
+                    <p className="text-[10.5px] text-[#64748B]">
+                      Persentase deviasi harga pada Pedagang Besar (PB), Eceran (PE), dan Produsen (PROD) — klik baris untuk memfokuskan grafik
+                    </p>
+                  </div>
                 </div>
-              ) : (
-                <div className="overflow-auto flex-1 max-h-[340px]">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#E4E7EC] text-[10px] font-bold text-[#475467] bg-[#F8FAFC] sticky top-0">
-                        <th className="py-2 px-2">Komoditas</th>
-                        <th className={`py-2 px-2 text-right transition-colors ${ewsTipeResponden === 'PB' ? 'bg-[#DCEAFA] text-[#0D3E77] font-extrabold' : ''}`}>Heatmap_PB</th>
-                        <th className={`py-2 px-2 text-right transition-colors ${ewsTipeResponden === 'PE' ? 'bg-[#DCEAFA] text-[#0D3E77] font-extrabold' : ''}`}>Heatmap_PE</th>
-                        <th className={`py-2 px-2 text-right transition-colors ${ewsTipeResponden === 'PROD' ? 'bg-[#FFEDD5] text-[#EA580C] font-extrabold' : ''}`}>Heatmap_PROD</th>
-                        <th className="py-2 px-2 text-center">ALPS (estimasi)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F1F5F9] text-[11px]">
-                      {heatmapData.map((row, idx) => {
-                        const c = ALPS_COLOR[row.alps] || ALPS_COLOR.NORMAL;
-                        return (
-                          <tr key={row.id || idx} className={`hover:bg-[#F8FAFC] border-l-2 ${c.border}`}>
-                            <td className="py-2 px-2 text-[#101828] font-medium text-[10px] max-w-[120px] truncate" title={row.komoditas}>
-                              {row.komoditas}
-                            </td>
-                            <td className={`py-2 px-2 text-right font-mono ${ewsTipeResponden === 'PB' ? 'bg-blue-50/80 font-bold text-[#0D3E77]' : ''} ${row.heatmap_pb > 15 ? 'text-[#F04438]' : row.heatmap_pb > 0 ? 'text-[#D97706]' : 'text-[#344054]'}`}>
-                              {pct(row.heatmap_pb)}
-                            </td>
-                            <td className={`py-2 px-2 text-right font-mono ${ewsTipeResponden === 'PE' ? 'bg-blue-50/80 font-bold text-[#0D3E77]' : ''} ${row.heatmap_pe > 15 ? 'text-[#F04438]' : row.heatmap_pe > 0 ? 'text-[#D97706]' : 'text-[#344054]'}`}>
-                              {pct(row.heatmap_pe, 0)}
-                            </td>
-                            <td className={`py-2 px-2 text-right font-mono ${ewsTipeResponden === 'PROD' ? 'bg-orange-50/80 font-bold text-[#EA580C]' : ''} ${row.heatmap_prod > 15 ? 'text-[#F04438]' : row.heatmap_prod > 0 ? 'text-[#D97706]' : 'text-[#344054]'}`}>
-                              {pct(row.heatmap_prod, 0)}
-                            </td>
-                            <td className="py-2 px-2 text-center">
-                              <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${c.bg} ${c.text}`}>
-                                {row.alps}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+
+                {heatmapData.length === 0 ? (
+                  <div className="h-64 flex items-center justify-center text-[#64748B] text-xs">
+                    Tidak ada data EWS yang tersedia.
+                  </div>
+                ) : (
+                  <div className="overflow-auto border border-[#E2E8F0] rounded-xl max-h-[340px]">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#E2E8F0] text-[10px] font-semibold text-[#334155] bg-[#F8FAFC] sticky top-0 z-10">
+                          <th className="py-2 px-3">Komoditas</th>
+                          <th className={`py-2 px-2.5 text-right transition-colors ${ewsTipeResponden === 'PB' ? 'bg-[#E0F2FE] text-[#0284C7] font-bold' : ''}`}>PB</th>
+                          <th className={`py-2 px-2.5 text-right transition-colors ${ewsTipeResponden === 'PE' ? 'bg-[#E0F2FE] text-[#0284C7] font-bold' : ''}`}>PE</th>
+                          <th className={`py-2 px-2.5 text-right transition-colors ${ewsTipeResponden === 'PROD' ? 'bg-[#FFEDD5] text-[#EA580C] font-bold' : ''}`}>PROD</th>
+                          <th className="py-2 px-2.5 text-center">Status ALPS</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F5F9] text-[11px]">
+                        {heatmapData.map((row, idx) => {
+                          const c = ALPS_COLOR[row.alps] || ALPS_COLOR.NORMAL;
+                          const isSelected = ewsKomoditas === row.komoditas;
+                          return (
+                            <tr
+                              key={row.id || idx}
+                              onClick={() => setEwsKomoditas(isSelected ? 'All' : row.komoditas)}
+                              className={`cursor-pointer transition-colors border-l-3 ${c.border} ${isSelected ? 'bg-[#F0F9FF] font-semibold' : 'hover:bg-[#F8FAFC]'}`}
+                            >
+                              <td className="py-2 px-3 text-[#101828] font-medium text-[11px] max-w-[160px] truncate" title={row.komoditas}>
+                                {row.komoditas}
+                              </td>
+                              <td className={`py-2 px-2.5 text-right font-mono ${ewsTipeResponden === 'PB' ? 'bg-blue-50/60 font-bold text-[#1D4ED8]' : ''} ${row.heatmap_pb > 15 ? 'text-rose-600 font-semibold' : row.heatmap_pb > 0 ? 'text-amber-600' : 'text-[#334155]'}`}>
+                                {pct(row.heatmap_pb)}
+                              </td>
+                              <td className={`py-2 px-2.5 text-right font-mono ${ewsTipeResponden === 'PE' ? 'bg-blue-50/60 font-bold text-[#1D4ED8]' : ''} ${row.heatmap_pe > 15 ? 'text-rose-600 font-semibold' : row.heatmap_pe > 0 ? 'text-amber-600' : 'text-[#334155]'}`}>
+                                {pct(row.heatmap_pe, 0)}
+                              </td>
+                              <td className={`py-2 px-2.5 text-right font-mono ${ewsTipeResponden === 'PROD' ? 'bg-orange-50/60 font-bold text-[#EA580C]' : ''} ${row.heatmap_prod > 15 ? 'text-rose-600 font-semibold' : row.heatmap_prod > 0 ? 'text-amber-600' : 'text-[#334155]'}`}>
+                                {pct(row.heatmap_prod, 0)}
+                              </td>
+                              <td className="py-2 px-2.5 text-center">
+                                <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase ${c.bg} ${c.text}`}>
+                                  {row.alps}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Right: Risk Map Scatter */}
-            <div className="lg:col-span-4 clean-card p-4 bg-white flex flex-col border border-[#E2E8F0]">
-              <h3 className="text-xs font-bold text-[#101828] tracking-tight pb-2 border-b border-[#E4E7EC] text-center mb-2">
-                Early Warning System Risk Map
-              </h3>
+            <div className="lg:col-span-5 clean-card p-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
+                      Peta Risiko Tekanan Harga (Risk Map)
+                    </h3>
+                    <p className="text-[10.5px] text-[#64748B]">
+                      Tekanan harga saat ini vs proyeksi tekanan ke depan
+                    </p>
+                  </div>
+                </div>
 
-              <div className="w-full flex-1" style={{ minHeight: 240 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <ScatterChart margin={{ top: 10, right: 15, bottom: 30, left: 10 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                    <XAxis
-                      type="number"
-                      dataKey="forecast_pressure"
-                      name="Forecast Pressure"
-                      domain={[-0.5, 0.5]}
-                      tick={{ fontSize: 9, fill: '#64748B' }}
-                      label={{ value: 'Forecast Pressure', position: 'bottom', offset: 10, fontSize: 10, fill: '#475467' }}
-                    />
-                    <YAxis
-                      type="number"
-                      dataKey="current_pressure"
-                      name="Current Price Pressure"
-                      domain={[-0.5, 0.5]}
-                      tick={{ fontSize: 9, fill: '#64748B' }}
-                      label={{ value: 'Current Price Pressure', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#475467', dx: -5 }}
-                    />
-                    <ReferenceLine x={0} stroke="#94A3B8" strokeDasharray="4 4" />
-                    <ReferenceLine y={0} stroke="#94A3B8" strokeDasharray="4 4" />
-                    <Tooltip content={<RiskTooltip />} />
-                    {heatmapData.map((entry, i) => (
-                      <Scatter
-                        key={entry.id || i}
-                        name={entry.komoditas}
-                        data={[entry]}
-                        fill={ALPS_COLOR[entry.alps]?.dot || '#1E74C7'}
-                        r={6}
+                <div className="w-full" style={{ height: 300 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ScatterChart margin={{ top: 10, right: 15, bottom: 30, left: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} />
+                      <XAxis
+                        type="number"
+                        dataKey="forecast_pressure"
+                        name="Forecast Pressure"
+                        domain={[-0.5, 0.5]}
+                        tick={{ fontSize: 9, fill: '#64748B' }}
+                        label={{ value: 'Forecast Pressure', position: 'bottom', offset: 10, fontSize: 10, fill: '#64748B' }}
                       />
-                    ))}
-                  </ScatterChart>
-                </ResponsiveContainer>
+                      <YAxis
+                        type="number"
+                        dataKey="current_pressure"
+                        name="Current Price Pressure"
+                        domain={[-0.5, 0.5]}
+                        tick={{ fontSize: 9, fill: '#64748B' }}
+                        label={{ value: 'Current Price Pressure', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748B', dx: -5 }}
+                      />
+                      <ReferenceLine x={0} stroke="#CBD5E1" strokeDasharray="4 4" />
+                      <ReferenceLine y={0} stroke="#CBD5E1" strokeDasharray="4 4" />
+                      <Tooltip content={<RiskTooltip />} />
+                      {heatmapData.map((entry, i) => (
+                        <Scatter
+                          key={entry.id || i}
+                          name={entry.komoditas}
+                          data={[entry]}
+                          fill={ALPS_COLOR[entry.alps]?.dot || '#2563EB'}
+                          r={6}
+                        />
+                      ))}
+                    </ScatterChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
 
-              <div className="pt-2 border-t border-[#E4E7EC] flex items-center flex-wrap gap-x-3 gap-y-1 text-[9px] text-[#667085]">
+              <div className="pt-2 border-t border-[#F1F5F9] flex items-center justify-center flex-wrap gap-x-4 gap-y-1 text-[10px] font-medium text-[#64748B]">
                 {Object.entries(ALPS_COLOR).map(([k, v]) => (
-                  <span key={k} className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: v.dot }} />
+                  <span key={k} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: v.dot }} />
                     {k}
                   </span>
                 ))}
@@ -611,35 +587,39 @@ export function Tab7EarlyWarningSystem() {
           </div>
 
           {/* ── Bottom Grid: Time Series | Forecast ───────────────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
             {/* Time Series */}
-            <div className="lg:col-span-6 clean-card p-4 bg-white flex flex-col border border-[#E2E8F0]">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E4E7EC] mb-2">
-                <h3 className="text-xs font-bold text-[#101828] tracking-tight">
-                  Perkembangan Harga Tingkat Produsen dan Pedagang Besar
-                </h3>
-                <div className="flex items-center gap-2 text-[10px] font-semibold shrink-0">
-                  <span className="flex items-center gap-1 text-[#1E74C7]"><span className="w-2 h-2 rounded-full bg-[#1E74C7]" /> PB</span>
-                  <span className="flex items-center gap-1 text-[#0A2E5C]"><span className="w-2 h-2 rounded-full bg-[#0A2E5C]" /> PE</span>
-                  <span className="flex items-center gap-1 text-[#EA580C]"><span className="w-2 h-2 rounded-full bg-[#EA580C]" /> PROD</span>
+            <div className="lg:col-span-6 clean-card p-5 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
+                    Perkembangan Harga PB, PE, dan Produsen
+                  </h3>
+                  <p className="text-[10.5px] text-[#64748B]">Pergerakan historis antar tingkat pelaku ({ewsKomoditas === 'All' ? 'Rata-rata DIY' : ewsKomoditas})</p>
+                </div>
+                <div className="flex items-center gap-2.5 text-[10px] font-semibold shrink-0">
+                  <span className="flex items-center gap-1 text-[#0EA5E9]"><span className="w-2.5 h-2.5 rounded-full bg-[#0EA5E9]" /> PB</span>
+                  <span className="flex items-center gap-1 text-[#0F172A]"><span className="w-2.5 h-2.5 rounded-full bg-[#0F172A]" /> PE</span>
+                  <span className="flex items-center gap-1 text-[#F59E0B]"><span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" /> PROD</span>
                 </div>
               </div>
 
               {timeSeriesData.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-[#667085] text-xs" style={{ minHeight: 200 }}>
+                <div className="flex-1 flex items-center justify-center text-[#64748B] text-xs" style={{ minHeight: 200 }}>
                   Tidak ada data time series EWS.
                 </div>
               ) : (
                 <div className="w-full" style={{ height: 240 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={timeSeriesData} margin={{ top: 5, right: 15, left: 10, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} vertical={false} />
                       <XAxis
                         dataKey="time"
                         tick={{ fontSize: 9, fill: '#64748B' }}
                         interval={11}
                         tickLine={false}
+                        axisLine={false}
                       />
                       <YAxis
                         tick={{ fontSize: 9, fill: '#64748B' }}
@@ -652,8 +632,8 @@ export function Tab7EarlyWarningSystem() {
                       <Line
                         type="monotoneX"
                         dataKey="PB"
-                        stroke="#1E74C7"
-                        strokeWidth={ewsTipeResponden === 'PB' ? 3.2 : ewsTipeResponden === 'All' ? 1.8 : 1}
+                        stroke="#0EA5E9"
+                        strokeWidth={ewsTipeResponden === 'PB' ? 3 : ewsTipeResponden === 'All' ? 2 : 1}
                         strokeOpacity={ewsTipeResponden === 'All' || ewsTipeResponden === 'PB' ? 1 : 0.25}
                         dot={false}
                         name="Pedagang Besar (PB)"
@@ -661,8 +641,8 @@ export function Tab7EarlyWarningSystem() {
                       <Line
                         type="monotoneX"
                         dataKey="PE"
-                        stroke="#0A2E5C"
-                        strokeWidth={ewsTipeResponden === 'PE' ? 3.2 : ewsTipeResponden === 'All' ? 1.8 : 1}
+                        stroke="#0F172A"
+                        strokeWidth={ewsTipeResponden === 'PE' ? 3 : ewsTipeResponden === 'All' ? 2 : 1}
                         strokeOpacity={ewsTipeResponden === 'All' || ewsTipeResponden === 'PE' ? 1 : 0.25}
                         dot={false}
                         name="Pedagang Eceran (PE)"
@@ -670,8 +650,8 @@ export function Tab7EarlyWarningSystem() {
                       <Line
                         type="monotoneX"
                         dataKey="PROD"
-                        stroke="#EA580C"
-                        strokeWidth={ewsTipeResponden === 'PROD' ? 3.2 : ewsTipeResponden === 'All' ? 1.8 : 1}
+                        stroke="#F59E0B"
+                        strokeWidth={ewsTipeResponden === 'PROD' ? 3 : ewsTipeResponden === 'All' ? 2 : 1}
                         strokeOpacity={ewsTipeResponden === 'All' || ewsTipeResponden === 'PROD' ? 1 : 0.25}
                         dot={false}
                         name="Produsen (PROD)"
@@ -683,30 +663,34 @@ export function Tab7EarlyWarningSystem() {
             </div>
 
             {/* Forecast Chart */}
-            <div className="lg:col-span-6 clean-card p-4 bg-white flex flex-col border border-[#E2E8F0]">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E4E7EC] mb-2">
-                <h3 className="text-xs font-bold text-[#101828] tracking-tight">
-                  Proyeksi Tren Harga Komoditas
-                </h3>
-                <span className="text-[10px] font-bold text-[#1E74C7] bg-[#EFF8FF] px-2 py-0.5 rounded border border-[#B2DDFF] shrink-0">
+            <div className="lg:col-span-6 clean-card p-5 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
+                    Proyeksi Tren Harga Komoditas
+                  </h3>
+                  <p className="text-[10.5px] text-[#64748B]">Estimasi lintasan harga ke depan dengan interval kepercayaan</p>
+                </div>
+                <span className="text-[10px] font-semibold text-[#64748B] bg-[#F1F5F9] px-2.5 py-0.5 rounded-md shrink-0">
                   95% Confidence Band
                 </span>
               </div>
 
               {forecastData.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-[#667085] text-xs" style={{ minHeight: 200 }}>
+                <div className="flex-1 flex items-center justify-center text-[#64748B] text-xs" style={{ minHeight: 200 }}>
                   Tidak ada data proyeksi EWS.
                 </div>
               ) : (
                 <div className="w-full" style={{ height: 240 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={forecastData} margin={{ top: 5, right: 15, left: 10, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} vertical={false} />
                       <XAxis
                         dataKey="time"
                         tick={{ fontSize: 9, fill: '#64748B' }}
                         interval={11}
                         tickLine={false}
+                        axisLine={false}
                       />
                       <YAxis
                         tick={{ fontSize: 9, fill: '#64748B' }}
@@ -718,14 +702,11 @@ export function Tab7EarlyWarningSystem() {
                       <Tooltip
                         formatter={(val, name) => val ? [`Rp ${Number(val).toLocaleString('id-ID')}`, name] : ['-', name]}
                         labelFormatter={(lbl, pl) => pl?.[0]?.payload?.label || lbl}
-                        contentStyle={{ backgroundColor: '#071D3D', color: '#fff', borderRadius: '10px', fontSize: '11px' }}
-                        itemStyle={{ color: '#ffffff' }}
-                        labelStyle={{ color: '#C89B3C', fontWeight: 'bold' }}
                       />
                       <Area type="monotoneX" dataKey="upperBound" stroke="none" fill="#94A3B8" fillOpacity={0.35} name="Batas Atas CI 95%" />
                       <Area type="monotoneX" dataKey="lowerBound" stroke="none" fill="#FFFFFF" fillOpacity={1} name="Batas Bawah CI 95%" />
-                      <Line type="monotoneX" dataKey="actual"   stroke="#1E74C7" strokeWidth={2} dot={false} name="Harga Realisasi" />
-                      <Line type="monotoneX" dataKey="forecast" stroke="#374151" strokeWidth={1.8} strokeDasharray="5 3" dot={false} name="Proyeksi" />
+                      <Line type="monotoneX" dataKey="actual"   stroke="#2563EB" strokeWidth={2.5} dot={false} name="Harga Realisasi" />
+                      <Line type="monotoneX" dataKey="forecast" stroke="#0F172A" strokeWidth={1.8} strokeDasharray="5 3" dot={false} name="Proyeksi" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -743,135 +724,136 @@ export function Tab7EarlyWarningSystem() {
       {subTab === 'harga_arus' && (
         <div className="space-y-4">
 
-          {/* Baris Kontrol & 4 Kartu Ringkasan Komoditas Terpilih */}
-          <div className="clean-card p-4 bg-white border border-[#E2E8F0] space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E4E7EC]">
-              <div>
-                <h2 className="text-xs sm:text-sm font-bold text-[#101828] uppercase tracking-tight">
-                  Ringkasan Hubungan Harga PIHPS (PE &amp; PB) dan Arus Perdagangan Mingguan DIY
-                </h2>
-                <p className="text-[11px] text-[#667085]">
-                  Pilih komoditas utama di kanan atau klik langsung baris pada tabel di bawah untuk memperbarui grafik tren &amp; korelasi lag 1 minggu.
-                </p>
+          {/* Filter Pill Bar for Sub-Tab 2 */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="h-9 px-3.5 rounded-full bg-white border border-[#E2E8F0] shadow-2xs flex items-center gap-2 text-xs font-semibold text-[#334155] select-none">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#0EA5E9]" />
+                <span>Komoditas Utama</span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <label className="text-[11px] font-bold text-[#344054] whitespace-nowrap">Komoditas Utama:</label>
-                <select
-                  value={selectedParentKom}
-                  onChange={e => setSelectedParentKom(e.target.value)}
-                  className="bg-[#F8FAFC] border border-[#1E74C7] text-xs font-bold text-[#0D3E77] rounded-xl px-3 py-1.5 outline-none cursor-pointer"
-                >
-                  {parentKomList.map(k => (
-                    <option key={k} value={k}>{k}</option>
-                  ))}
-                </select>
-              </div>
+              <select
+                value={selectedParentKom}
+                onChange={e => setSelectedParentKom(e.target.value)}
+                aria-label="Pilih Komoditas Utama PIHPS"
+                className="h-9 px-4 pr-8 rounded-full bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] shadow-2xs text-xs font-bold text-[#0F172A] outline-none cursor-pointer transition-all"
+              >
+                {parentKomList.map(k => (
+                  <option key={k} value={k}>{k}</option>
+                ))}
+              </select>
             </div>
+            <span className="text-[11px] font-medium text-[#64748B]">
+              Posisi Akhir: <strong className="text-[#0F172A]">{metaHargaArus?.lastPeriod || '2026-09-21'}</strong>
+            </span>
+          </div>
 
-            {activeAnalisisRow && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {/* Card 1: Harga PE, PB & Marjin */}
-                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] border-l-4 border-l-[#0A2E5C] space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase text-[#667085]">Harga PIHPS Terakhir ({activeAnalisisRow.komoditas})</span>
-                    <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-[#DCEAFA] text-[#0D3E77]">
-                      Rp / {activeAnalisisRow.satuan}
+          {/* 4-Card KPI Row for Sub-Tab 2 */}
+          {activeAnalisisRow && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Card 1: Harga PE, PB & Marjin (Vibrant Blue Focal) */}
+              <div className="kpi-blue-card p-5 flex flex-col justify-between gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-blue-100">Harga PIHPS ({activeAnalisisRow.komoditas})</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white">
+                    Rp/{activeAnalisisRow.satuan}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <div>
+                    <span className="text-[10px] text-blue-100 block">Eceran (PE)</span>
+                    <span className="text-xl font-extrabold text-white font-mono">{fmtRp(activeAnalisisRow.peTerakhir)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-blue-100 block">Pedagang Besar (PB)</span>
+                    <span className="text-sm font-bold text-white font-mono">{fmtRp(activeAnalisisRow.pbTerakhir)}</span>
+                  </div>
+                </div>
+                <div className="pt-1.5 border-t border-white/15 flex items-center justify-between text-[11px]">
+                  <span className="text-blue-100">Spread (PE – PB):</span>
+                  <strong className="text-white font-mono">{fmtRp(activeAnalisisRow.selisihPePb)}</strong>
+                </div>
+              </div>
+
+              {/* Card 2: Pasokan Masuk, Keluar & Stok (Survei PB) */}
+              <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-[#64748B]">Arus Perdagangan PB ({activeAnalisisRow.satuan})</span>
+                  <span className="text-[10px] font-semibold text-[#2563EB] bg-[#F0F9FF] px-2 py-0.5 rounded-md">{activeAnalisisRow.kabKotaPelapor || 2} Kab/Kota</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <span className="text-[10px] text-[#64748B] block">Masuk</span>
+                    <span className="text-sm font-extrabold text-emerald-600 font-mono">{fmtNum(activeAnalisisRow.masukTerakhir, 2)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-[#64748B] block">Keluar</span>
+                    <span className="text-sm font-extrabold text-[#0EA5E9] font-mono">{fmtNum(activeAnalisisRow.keluarTerakhir, 2)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-[#64748B] block">Stok Akhir</span>
+                    <span className="text-sm font-extrabold text-[#0F172A] font-mono">{fmtNum(activeAnalisisRow.stokTerakhir, 2)}</span>
+                  </div>
+                </div>
+                <div className="pt-1.5 border-t border-[#F1F5F9] flex items-center justify-between text-[11px]">
+                  <span className="text-[#64748B]">Proyeksi Masuk t+1:</span>
+                  <strong className="text-[#2563EB] font-mono">{fmtNum(activeAnalisisRow.proyeksiMasuk, 2)} {activeAnalisisRow.satuan}</strong>
+                </div>
+              </div>
+
+              {/* Card 3: Proyeksi Harga PE t+1 & Evaluasi MAE Naif */}
+              <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+                <span className="text-xs font-medium text-[#64748B] block">Proyeksi Harga &amp; Δ 4 Minggu</span>
+                <div className="flex items-baseline justify-between">
+                  <div>
+                    <span className="text-[10px] text-[#64748B] block">Proyeksi PE (t+1)</span>
+                    <span className="text-xl font-extrabold text-[#0F172A] font-mono">{fmtRp(activeAnalisisRow.proyeksiPe)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-[#64748B] block">Δ PE 4M</span>
+                    <span className={`text-xs font-bold font-mono inline-flex items-center gap-0.5 ${activeAnalisisRow.perubahanPe4Minggu > 0 ? 'text-rose-600' : activeAnalisisRow.perubahanPe4Minggu < 0 ? 'text-emerald-600' : 'text-[#334155]'}`}>
+                      {activeAnalisisRow.perubahanPe4Minggu > 0 ? <ArrowUpRight className="w-3 h-3" /> : activeAnalisisRow.perubahanPe4Minggu < 0 ? <ArrowDownRight className="w-3 h-3" /> : null}
+                      {activeAnalisisRow.perubahanPe4Minggu > 0 ? `+${fmtRp(activeAnalisisRow.perubahanPe4Minggu)}` : fmtRp(activeAnalisisRow.perubahanPe4Minggu)}
                     </span>
                   </div>
-                  <div className="flex items-baseline justify-between pt-1">
-                    <div>
-                      <span className="text-[10px] text-[#667085] block">Eceran (PE)</span>
-                      <span className="text-base font-black text-[#0A2E5C] font-mono">{fmtRp(activeAnalisisRow.peTerakhir)}</span>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-[10px] text-[#667085] block">Pedagang Besar (PB)</span>
-                      <span className="text-sm font-bold text-[#1E74C7] font-mono">{fmtRp(activeAnalisisRow.pbTerakhir)}</span>
-                    </div>
-                  </div>
-                  <div className="pt-1 border-t border-[#E4E7EC] flex items-center justify-between text-[10px]">
-                    <span className="text-[#667085]">Selisih Marjin (PE – PB):</span>
-                    <strong className="text-[#101828] font-mono">{fmtRp(activeAnalisisRow.selisihPePb)}</strong>
-                  </div>
                 </div>
-
-                {/* Card 2: Pasokan Masuk, Keluar & Stok (Survei PB) */}
-                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] border-l-4 border-l-[#1E74C7] space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase text-[#667085]">Arus Perdagangan PB ({activeAnalisisRow.satuan})</span>
-                    <span className="text-[10px] font-semibold text-[#0D3E77]">{activeAnalisisRow.kabKotaPelapor || 2} Kab/Kota</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-1">
-                    <div>
-                      <span className="text-[10px] text-[#667085] block">Masuk</span>
-                      <span className="text-sm font-black text-[#12B76A] font-mono">{fmtNum(activeAnalisisRow.masukTerakhir, 2)}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-[#667085] block">Keluar</span>
-                      <span className="text-sm font-black text-[#F97316] font-mono">{fmtNum(activeAnalisisRow.keluarTerakhir, 2)}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-[#667085] block">Stok Akhir</span>
-                      <span className="text-sm font-black text-[#101828] font-mono">{fmtNum(activeAnalisisRow.stokTerakhir, 2)}</span>
-                    </div>
-                  </div>
-                  <div className="pt-1 border-t border-[#E4E7EC] flex items-center justify-between text-[10px]">
-                    <span className="text-[#667085]">Proyeksi Pasokan Masuk t+1 (Rata2 4M):</span>
-                    <strong className="text-[#0D3E77] font-mono">{fmtNum(activeAnalisisRow.proyeksiMasuk, 2)} {activeAnalisisRow.satuan}</strong>
-                  </div>
-                </div>
-
-                {/* Card 3: Proyeksi Harga PE t+1 & Evaluasi MAE Naif */}
-                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] border-l-4 border-l-[#C89B3C] space-y-1">
-                  <span className="text-[10px] font-bold uppercase text-[#667085] block">Proyeksi Harga &amp; Perubahan 4 Minggu</span>
-                  <div className="flex items-baseline justify-between pt-1">
-                    <div>
-                      <span className="text-[10px] text-[#667085] block">Proyeksi PE (t+1)</span>
-                      <span className="text-base font-black text-[#101828] font-mono">{fmtRp(activeAnalisisRow.proyeksiPe)}</span>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-[10px] text-[#667085] block">Perubahan PE 4M</span>
-                      <span className={`text-xs font-bold font-mono inline-flex items-center gap-0.5 ${activeAnalisisRow.perubahanPe4Minggu > 0 ? 'text-[#F04438]' : activeAnalisisRow.perubahanPe4Minggu < 0 ? 'text-[#12B76A]' : 'text-[#344054]'}`}>
-                        {activeAnalisisRow.perubahanPe4Minggu > 0 ? <ArrowUpRight className="w-3 h-3" /> : activeAnalisisRow.perubahanPe4Minggu < 0 ? <ArrowDownRight className="w-3 h-3" /> : null}
-                        {activeAnalisisRow.perubahanPe4Minggu > 0 ? `+${fmtRp(activeAnalisisRow.perubahanPe4Minggu)}` : fmtRp(activeAnalisisRow.perubahanPe4Minggu)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="pt-1 border-t border-[#E4E7EC] flex items-center justify-between text-[10px]">
-                    <span className="text-[#667085]">MAE Model Naif (4 Minggu):</span>
-                    <strong className="text-[#101828] font-mono">{fmtRp(activeAnalisisRow.maeNaif)}</strong>
-                  </div>
-                </div>
-
-                {/* Card 4: Matriks Korelasi Tertunda (Lag 1 Minggu, N = 15) */}
-                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] border-l-4 border-l-[#7C3AED] space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase text-[#667085]">Korelasi Lag 1 Minggu (N={activeAnalisisRow.nPasangan || 15})</span>
-                    <span className="text-[9px] font-semibold text-[#7C3AED] bg-purple-50 px-1.5 py-0.5 rounded">ΔVol(t-1) → ΔHarga(t)</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-[10.5px]">
-                    <div className="flex justify-between">
-                      <span className="text-[#667085]">Masuk→PE:</span>
-                      <strong className={`font-mono ${activeAnalisisRow.korelasiMasukPe < -0.25 ? 'text-[#12B76A]' : activeAnalisisRow.korelasiMasukPe > 0.25 ? 'text-[#F04438]' : 'text-[#101828]'}`}>
-                        {fmtNum(activeAnalisisRow.korelasiMasukPe, 3)}
-                      </strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#667085]">Masuk→PB:</span>
-                      <strong className="font-mono text-[#101828]">{fmtNum(activeAnalisisRow.korelasiMasukPb, 3)}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#667085]">Keluar→PE:</span>
-                      <strong className="font-mono text-[#101828]">{fmtNum(activeAnalisisRow.korelasiKeluarPe, 3)}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#667085]">Keluar→PB:</span>
-                      <strong className="font-mono text-[#101828]">{fmtNum(activeAnalisisRow.korelasiKeluarPb, 3)}</strong>
-                    </div>
-                  </div>
+                <div className="pt-1.5 border-t border-[#F1F5F9] flex items-center justify-between text-[11px]">
+                  <span className="text-[#64748B]">MAE Model Naif:</span>
+                  <strong className="text-[#0F172A] font-mono">{fmtRp(activeAnalisisRow.maeNaif)}</strong>
                 </div>
               </div>
-            )}
-          </div>
+
+              {/* Card 4: Matriks Korelasi Tertunda (Lag 1 Minggu, N = 15) */}
+              <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-[#64748B]">Korelasi Lag 1M (N={activeAnalisisRow.nPasangan || 15})</span>
+                  <span className="text-[10px] font-semibold text-[#2563EB] bg-[#F0F9FF] px-2 py-0.5 rounded-md">ΔVol → ΔHarga</span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Masuk→PE:</span>
+                    <strong className={`font-mono ${activeAnalisisRow.korelasiMasukPe < -0.25 ? 'text-emerald-600' : activeAnalisisRow.korelasiMasukPe > 0.25 ? 'text-rose-600' : 'text-[#0F172A]'}`}>
+                      {fmtNum(activeAnalisisRow.korelasiMasukPe, 3)}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Masuk→PB:</span>
+                    <strong className="font-mono text-[#0F172A]">{fmtNum(activeAnalisisRow.korelasiMasukPb, 3)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Keluar→PE:</span>
+                    <strong className="font-mono text-[#0F172A]">{fmtNum(activeAnalisisRow.korelasiKeluarPe, 3)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#64748B]">Keluar→PB:</span>
+                    <strong className="font-mono text-[#0F172A]">{fmtNum(activeAnalisisRow.korelasiKeluarPb, 3)}</strong>
+                  </div>
+                </div>
+                <div className="pt-1.5 border-t border-[#F1F5F9] text-[10.5px] text-[#64748B] truncate">
+                  Uji transmisi volume terhadap harga
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Baris Grafik: Tren Mingguan (Harga PE & PB vs Pasokan Masuk) + Scatter Korelasi Lag t-1 */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

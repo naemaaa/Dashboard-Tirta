@@ -7,7 +7,7 @@ import { useDashboardStore } from '../../store/useDashboardStore';
 import { REF_WILAYAH } from '../../data/seedData';
 import { exportInsightfulExcel } from '../../utils/exportUtils';
 import { PasswordModal } from './PasswordModal';
-import { FileSpreadsheet, Download, ChevronDown, Sparkles, Lock, Unlock } from 'lucide-react';
+import { FileSpreadsheet, Download, ChevronDown, Lock, Unlock } from 'lucide-react';
 
 export function PageExportButton({ tabId = null, className = '' }) {
   const calculations = useCalculations();
@@ -136,27 +136,24 @@ export function PageExportButton({ tabId = null, className = '' }) {
         <button
           type="button"
           onClick={() => setIsOpen(o => !o)}
-          className="flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold text-white bg-[#0A2E5C] hover:bg-[#071D3D] rounded-xl shadow-xs transition-all cursor-pointer border border-[#1E74C7]/40 active:scale-98"
-          title="Download laporan Excel (.xlsx) — Memerlukan PIN Otorisasi"
+          className="h-9 px-4 flex items-center gap-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-full shadow-xs transition-all cursor-pointer active:scale-98"
+          title="Download laporan Excel (.xlsx)"
         >
-          <FileSpreadsheet className="w-4 h-4 text-[#C89B3C]" />
-          <span>Download Full Page Excel</span>
+          <Download className="w-3.5 h-3.5 text-white" />
+          <span>Download Data</span>
           {isRespondentUnlocked ? (
-            <span className="flex items-center gap-1 text-[10px] font-semibold bg-[#ECFDF3] text-[#027A48] px-1.5 py-0.5 rounded-md border border-[#ABEFC6]">
-              <Unlock className="w-2.5 h-2.5 text-[#12B76A]" />
-              Akses Terbuka
-            </span>
+            <Unlock className="w-3 h-3 text-emerald-300" />
           ) : (
-            <Lock className="w-3 h-3 text-[#C89B3C]" />
+            <Lock className="w-3 h-3 text-blue-200" />
           )}
-          <ChevronDown className={`w-3.5 h-3.5 text-slate-300 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`w-3.5 h-3.5 text-blue-200 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 top-full mt-1.5 z-50 w-72 bg-white border border-[#E4E7EC] rounded-2xl shadow-xl p-2 text-xs space-y-1 animate-in fade-in duration-150">
-            <div className="px-3 py-1.5 text-[10px] font-bold text-[#667085] uppercase tracking-wider border-b border-[#F2F4F7] flex items-center justify-between">
+          <div className="absolute left-0 sm:right-0 sm:left-auto top-full mt-1.5 z-50 w-72 bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-2 text-xs space-y-1 animate-in fade-in duration-150">
+            <div className="px-3 py-1.5 text-[10px] font-bold text-[#64748B] uppercase tracking-wider border-b border-[#F1F5F9] flex items-center justify-between">
               <span>Opsi Download Laporan</span>
-              <Sparkles className="w-3 h-3 text-[#C89B3C]" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#0EA5E9]" />
             </div>
 
             <button

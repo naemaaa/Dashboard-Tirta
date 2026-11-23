@@ -46,6 +46,11 @@ export const useDashboardStore = create((set, get) => ({
   // ─────────────────────────────────────────────────────────────────
   // UI State
   // ─────────────────────────────────────────────────────────────────
+  theme:                (typeof window !== 'undefined' && localStorage.getItem('dashboard_theme')) || 'light',
+  setTheme:             (theme) => {
+    if (typeof window !== 'undefined') localStorage.setItem('dashboard_theme', theme);
+    set({ theme });
+  },
   activeTab:            'tab1',
   isLoading:            false,
   error:                null,

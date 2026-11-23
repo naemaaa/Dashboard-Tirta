@@ -56,20 +56,26 @@ class ErrorBoundary extends React.Component {
 }
 
 export function App() {
-  const { activeTab, loadInitialData, error } = useDashboardStore();
+  const { activeTab, loadInitialData, error, theme } = useDashboardStore();
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
 
+  const isDarkNav = theme === 'dark' || theme === 'slate';
+
   return (
-    <div className="min-h-screen bg-[#F2F7FD] flex flex-col selection:bg-[#0D3E77] selection:text-white">
+    <div
+      data-theme={theme}
+      className="min-h-screen bg-[var(--surface-bg)] flex flex-col md:flex-row selection:bg-[#0EA5E9] selection:text-white transition-colors duration-200"
+    >
       
-      {/* 1. Website Navbar (Institutional Bank Indonesia Light Theme) */}
+      {/* 1. Left Vertical Sidebar Navigation */}
       <Navbar />
 
-      {/* 2. Main Page Content (Slicers & Views inside each page) */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* 2. Right Workspace (Top HeaderBar + Main Content + Footer) */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         
         {/* Error Alert if any */}
         {error && (
@@ -95,26 +101,29 @@ export function App() {
       </main>
 
       {/* 3. Footer */}
-      <footer className="bg-white border-t border-[#E4E7EC] mt-12 py-6 text-xs text-[#667085]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer className={`border-t mt-10 py-5 text-xs transition-colors ${
+        isDarkNav
+          ? 'bg-[#071A33]/80 border-white/10 text-slate-300'
+          : 'bg-white/80 border-[#E2E8F0] text-[#64748B]'
+      }`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-6 h-6 rounded-lg bg-[#0A2E5C] flex items-center justify-center text-[#C89B3C] shrink-0">
+            <div className="w-6 h-6 rounded-lg bg-[#0B2545] flex items-center justify-center text-[#38BDF8] shrink-0">
               <Landmark className="w-3.5 h-3.5" />
             </div>
-            <span className="font-semibold text-[#101828]">
+            <span className={`font-semibold ${isDarkNav ? 'text-white' : 'text-[#0F172A]'}`}>
               Kajian Aliran Komoditas Strategis DIY 2026
             </span>
-            <span className="text-[#D0D5DD]">&bull;</span>
-            <span>Tim Pengendalian Inflasi Daerah DIY &bull; Kantor Perwakilan Bank Indonesia Daerah Istimewa Yogyakarta</span>
+            <span className="opacity-40">&bull;</span>
+            <span>TPID DIY &bull; Kantor Perwakilan Bank Indonesia DIY</span>
           </div>
 
-          <div className="flex items-center gap-3 text-[11px] text-[#667085]">
-            <span>Kerjasama: <strong className="text-[#344054]">PSEKUIN UPN Veteran Yogyakarta</strong></span>
-            <span className="text-[#D0D5DD]">&bull;</span>
-            <span>Sistem: <strong className="text-[#0D3E77]">BI Intelligence v1.0</strong></span>
+          <div className="flex items-center gap-3 text-[11px]">
+            <span>Mitra Riset: <strong className={isDarkNav ? 'text-slate-100' : 'text-[#334155]'}>PSEKUIN UPN Veteran Yogyakarta</strong></span>
           </div>
         </div>
       </footer>
+      </div>
 
       {/* 4. Excel Upload & OneDrive Modal */}
       <DataModal />

@@ -37,6 +37,7 @@ export function Tab2DetailArus() {
   const {
     selectedPeriode,
     selectedKomoditas = 'Beras Medium I',
+    setSelectedKomoditas,
     selectedWilayah,
     selectedKlaster,
     isRespondentUnlocked
@@ -48,7 +49,10 @@ export function Tab2DetailArus() {
     tab2Decomposition = [],
     butterflyData = [],
     respondents = [],
-    dominantUnit
+    dominantUnit,
+    pctLuarDiy = 0,
+    top5Origins = [],
+    top5Destinations = []
   } = calculations;
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -60,8 +64,11 @@ export function Tab2DetailArus() {
   const unitLabel = dominantUnit === 'Mixed' ? 'Ton / Liter' : (dominantUnit || 'Ton');
   const komoditasLabel = (selectedKomoditas || 'Beras Medium I').replace(' (Ton)', '').replace(' (Liter)', '');
 
-  // Filter respondents based on active filters
+  // Filter respondents based on active filters (Wilayah, Klaster, Komoditas, & Search)
   const filteredRespondents = useMemo(() => {
+    const cleanSelKom = (selectedKomoditas || '').toLowerCase().replace(/\s*\((ton|liter|kg)\)\s*/gi, '').trim();
+    const isAllKom = !selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'Semua Komoditas' || cleanSelKom === 'semua' || cleanSelKom === 'semua komoditas';
+
     return respondents.filter(r => {
       if (selectedWilayah && selectedWilayah !== 'Semua' && selectedWilayah !== 'Semua Wilayah DIY') {
         const rowKab = (r.kabupaten || '').toLowerCase().replace(/^(kab\.|kota)\s*/g, '').trim();
@@ -69,13 +76,25 @@ export function Tab2DetailArus() {
         if (rowKab !== selKab && r.kabupaten !== selectedWilayah) return false;
       }
       if (
-        !selectedKlaster || selectedKlaster === 'semua' ||
-        (selectedKlaster === 'pedagang_besar' && r.tipe_responden.includes('Pedagang')) ||
-        (selectedKlaster === 'produsen' && r.tipe_responden.includes('Produsen'))
+        !selectedKlaster || selectedKlaster === 'semua' || selectedKlaster === 'Semua' ||
+        (selectedKlaster === 'pedagang_besar' && (r.tipe_responden || '').includes('Pedagang')) ||
+        (selectedKlaster === 'produsen' && (r.tipe_responden || '').includes('Produsen'))
       ) {
         // match
       } else {
         return false;
+      }
+      if (!isAllKom) {
+        const komList = Array.isArray(r.komoditas_list) && r.komoditas_list.length > 0
+          ? r.komoditas_list
+          : (r.komoditas_utama ? r.komoditas_utama.split(',').map(s => s.trim()) : []);
+        if (komList.length > 0) {
+          const matchesKom = komList.some(k => {
+            const cleanK = String(k || '').toLowerCase().replace(/\s*\((ton|liter|kg)\)\s*/gi, '').trim();
+            return cleanK === cleanSelKom || cleanK.includes(cleanSelKom) || cleanSelKom.includes(cleanK);
+          });
+          if (!matchesKom) return false;
+        }
       }
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
@@ -83,12 +102,13 @@ export function Tab2DetailArus() {
           r.nama_responden?.toLowerCase().includes(term) ||
           r.id_responden?.toLowerCase().includes(term) ||
           r.kabupaten?.toLowerCase().includes(term) ||
-          r.tipe_responden?.toLowerCase().includes(term)
+          r.tipe_responden?.toLowerCase().includes(term) ||
+          r.komoditas_utama?.toLowerCase().includes(term)
         );
       }
       return true;
     });
-  }, [respondents, searchTerm, selectedWilayah, selectedKlaster]);
+  }, [respondents, searchTerm, selectedWilayah, selectedKlaster, selectedKomoditas]);
 
   const itemsPerPage = 6;
   const totalPages = Math.ceil(filteredRespondents.length / itemsPerPage) || 1;
@@ -125,128 +145,115 @@ export function Tab2DetailArus() {
     );
   };
 
+  const neraca = currentMetrics.neracaBersih || 0;
+  const statusLabel = neraca > 0.01 ? 'SURPLUS' : neraca < -0.01 ? 'DEFISIT' : 'SEIMBANG';
+  const topOrigin = top5Origins[0]?.name || 'Luar DIY';
+  const topDest = top5Destinations[0]?.name || 'Dalam DIY';
+
   return (
     <div className="space-y-4">
       
       {/* 1. UNIFIED GLOBAL SLICER BAR */}
       <GlobalFilterBar
         showBadge={true}
-        title="Tab 2 — Detail Arus Masuk, Keluar & Dekomposisi Distrik"
+        title="Detail Arus Masuk, Keluar & Dekomposisi Distrik"
         subtitle="Analisis perbandingan pasokan luar wilayah vs re-ekspor dan profil responden pedagang/produsen"
       />
 
-      {/* 2. MAIN CONTENT AREA */}
-      <div className="space-y-3">
-        
-        {/* Top: 5 KPI Cards Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-[#DCEAFA] text-[#12539E] flex items-center justify-center shrink-0">
-              <ArrowRightCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-500">
-                Total Arus Masuk
-              </span>
-              <span className="text-base font-bold text-slate-900 tabular-nums block">
-                {formatDecimal(currentMetrics.volMasuk, 2)} <span className="text-xs font-normal text-slate-500">{unitLabel}</span>
-              </span>
-            </div>
-          </div>
+      {/* 2. STREAMLINE-STYLE 4-CARD KPI ROW (Always First!) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center shrink-0">
-              <ArrowLeftCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-500">
-                Total Arus Keluar
-              </span>
-              <span className="text-base font-bold text-slate-900 tabular-nums block">
-                {formatDecimal(currentMetrics.volKeluar, 2)} <span className="text-xs font-normal text-slate-500">{unitLabel}</span>
-              </span>
+        {/* Card 1: Vibrant Blue Focal */}
+        <div className="kpi-blue-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-blue-100">Total Arus Masuk</span>
+            <div className="w-9 h-9 rounded-full bg-white text-[#1D4ED8] flex items-center justify-center shrink-0 shadow-xs">
+              <ArrowRightCircle className="w-4 h-4" />
             </div>
           </div>
-
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-              currentMetrics.neracaBersih >= 0 
-                ? 'bg-emerald-50 text-emerald-600' 
-                : 'bg-rose-50 text-rose-600'
-            }`}>
-              <Scale className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-500">
-                Selisih Net (Neraca)
-              </span>
-              <span className={`text-base font-bold tabular-nums block ${
-                currentMetrics.neracaBersih >= 0 ? 'text-emerald-600' : 'text-rose-600'
-              }`}>
-                {currentMetrics.neracaBersih > 0 ? `+${formatDecimal(currentMetrics.neracaBersih, 2)}` : formatDecimal(currentMetrics.neracaBersih, 2)} <span className="text-xs font-normal text-slate-500">{unitLabel}</span>
-              </span>
-            </div>
+          <div className="text-2xl font-extrabold text-white tabular-nums tracking-tight">
+            {formatDecimal(currentMetrics.volMasuk, 2)} <span className="text-xs font-semibold text-blue-100">{unitLabel}</span>
           </div>
-
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-500">
-                Jumlah Responden
-              </span>
-              <span className="text-base font-bold text-slate-900 tabular-nums block">
-                {filteredRespondents.length} <span className="text-xs font-normal text-slate-500">Usaha</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-              <Sigma className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-500">
-                Komoditas Aktif
-              </span>
-              <span className="text-sm font-bold text-slate-900 truncate block max-w-[110px]" title={komoditasLabel}>
-                {komoditasLabel}
-              </span>
-            </div>
-          </div>
+          <div className="text-[11px] text-blue-100/90 font-medium truncate">Asal terbesar: {topOrigin}</div>
         </div>
 
-        {/* Executive Intelligence Box */}
-        <ExecutiveIntelligenceBox tabId="tab2" title="Executive Intelligence · Modul Arus & Dekomposisi Distrik" />
+        {/* Card 2: Black Circle Badge */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Total Arus Keluar</span>
+            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+              <ArrowLeftCircle className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-extrabold text-[#0F172A] tabular-nums tracking-tight">
+            {formatDecimal(currentMetrics.volKeluar, 2)} <span className="text-xs font-semibold text-[#64748B]">{unitLabel}</span>
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium truncate">Tujuan utama: {topDest}</div>
+        </div>
 
-        {/* Middle Section: Butterfly Chart & Selisih Komoditas */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        {/* Card 3: Blue Circle Badge + Blue Accent Number */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Pasokan Luar DIY</span>
+            <div className="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <Scale className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-extrabold text-[#2563EB] tabular-nums tracking-tight">
+            {(pctLuarDiy || 0).toFixed(1)}%
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium">Ketergantungan eksternal</div>
+        </div>
+
+        {/* Card 4: Black Circle Badge */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Responden Aktif</span>
+            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-extrabold text-[#0F172A] tabular-nums tracking-tight">
+            {filteredRespondents.length} <span className="text-xs font-semibold text-[#64748B]">Usaha</span>
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium truncate">Komoditas: {komoditasLabel}</div>
+        </div>
+
+      </div>
+
+      {/* 3. EXECUTIVE INTELLIGENCE BOX */}
+      <ExecutiveIntelligenceBox tabId="tab2" title="Ringkasan Analisis Arus & Dekomposisi Distrik" />
+
+      {/* 4. MAIN CONTENT AREA: 7-Col Butterfly + 5-Col (Insight + Selisih Net) */}
+      <div className="space-y-4">
+
+        {/* Middle Section: Butterfly Chart & Right Insight+Selisih Stack */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           
-          {/* Left: Butterfly Chart */}
-          <div className="clean-card p-4 lg:col-span-7 bg-white flex flex-col justify-between" id="chart-tab2-butterfly">
+          {/* Left: Butterfly Chart (7 cols) */}
+          <div className="clean-card p-5 lg:col-span-7 flex flex-col justify-between" id="chart-tab2-butterfly">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
                     Profil Arus Masuk vs Keluar ({chartUnit})
                   </h3>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10.5px] text-[#64748B]">
                     Membandingkan pasokan luar DIY (Kiri) vs penjualan re-ekspor (Kanan) per komoditas{chartUnit === 'Liter' ? ' (minyak goreng)' : ''}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-[10px] font-semibold">
+                <div className="flex items-center gap-3 text-[10.5px] font-semibold">
                   <UnitToggle value={chartUnit} onChange={setChartUnit} />
-                  <span className="flex items-center gap-1 text-[#1E74C7]">
-                    <span className="w-2 h-2 rounded-full bg-[#1E74C7]"></span> Arus Masuk
+                  <span className="flex items-center gap-1.5 text-[#0EA5E9]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#0EA5E9]"></span> Masuk
                   </span>
-                  <span className="flex items-center gap-1 text-[#0284C7]">
-                    <span className="w-2 h-2 rounded-full bg-[#0284C7]"></span> Arus Keluar
+                  <span className="flex items-center gap-1.5 text-[#14B8A6]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#14B8A6]"></span> Keluar
                   </span>
                 </div>
               </div>
 
-              <div className="h-[360px] w-full">
+              <div className="h-[430px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={butterflyChartData}
@@ -254,163 +261,219 @@ export function Tab2DetailArus() {
                     margin={{ top: 5, right: 30, left: 110, bottom: 5 }}
                     stackOffset="sign"
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} />
                     <XAxis type="number" tick={{ fontSize: 9, fill: '#64748B' }} tickFormatter={(val) => Math.abs(val)} />
                     <YAxis
                       type="category"
                       dataKey="name"
-                      tick={{ fontSize: 9, fill: '#334155', fontWeight: 600 }}
+                      tick={{ fontSize: 9.5, fill: '#334155', fontWeight: 600 }}
                       interval={0}
                       width={100}
                     />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#0F172A', borderRadius: '8px', border: 'none', color: '#fff', fontSize: '11px' }}
                       formatter={(val, name) => [
                         `${Math.abs(val)} ${chartUnit}`,
                         name === 'masukNeg' ? 'Arus Masuk (Pasokan)' : 'Arus Keluar (Distribusi)'
                       ]}
                     />
-                    <Bar dataKey="masukNeg" fill="#1E74C7" stackId="stack" radius={[4, 0, 0, 4]} />
-                    <Bar dataKey="volKeluar" fill="#0284C7" stackId="stack" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="masukNeg" fill="#0EA5E9" stackId="stack" radius={[4, 0, 0, 4]} />
+                    <Bar dataKey="volKeluar" fill="#14B8A6" stackId="stack" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
             
-            <div className="text-[10px] text-slate-400 text-center pt-2 border-t border-slate-100 mt-2">
+            <div className="text-[10.5px] text-[#64748B] text-center pt-2 border-t border-[#F1F5F9] mt-2">
               Sisi kiri mewakili ketergantungan pasokan luar. Sisi kanan mewakili tingkat distribusi keluar DIY.
             </div>
           </div>
 
-          {/* Right: Selisih Komoditas Chart */}
-          <div className="clean-card p-4 lg:col-span-5 bg-white flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2">
+          {/* Right: Clean Insight Card + Selisih Komoditas Chart (5 cols) */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="clean-card p-5 flex flex-col justify-between gap-3">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Selisih Net per Komoditas ({chartUnit})
-                  </h3>
-                  <p className="text-[10px] text-slate-500">
-                    Hijau = Surplus Net (Net Inflow), Merah = Defisit Net (Net Outflow)
-                  </p>
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B]">
+                    Insight Neraca · {komoditasLabel}
+                  </span>
+                  <div className="text-2xl font-extrabold text-[#0F172A] tabular-nums mt-0.5">
+                    {neraca > 0 ? '+' : ''}{formatDecimal(neraca, 2)}{' '}
+                    <span className="text-xs font-semibold text-[#64748B]">{unitLabel}</span>
+                  </div>
                 </div>
-                <UnitToggle value={chartUnit} onChange={setChartUnit} />
+                <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider ${
+                  neraca > 0.01
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : neraca < -0.01
+                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                    : 'bg-[#F1F5F9] text-[#475569]'
+                }`}>
+                  {statusLabel}
+                </span>
               </div>
-
-              <div className="h-[360px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={selisihData}
-                    layout="vertical"
-                    margin={{ top: 5, right: 30, left: 100, bottom: 5 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                    <XAxis type="number" tick={{ fontSize: 9, fill: '#64748B' }} />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      tick={{ fontSize: 9, fill: '#334155', fontWeight: 600 }}
-                      interval={0}
-                      width={90}
-                    />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#0F172A', borderRadius: '8px', border: 'none', color: '#fff', fontSize: '11px' }}
-                      formatter={(val) => [`${val > 0 ? '+' : ''}${val} ${chartUnit}`, 'Selisih Net']}
-                    />
-                    <Bar dataKey="selisih" radius={[0, 4, 4, 0]}>
-                      {selisihData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.isPositive ? '#10B981' : '#F43F5E'} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+              <p className="text-xs text-[#334155] leading-relaxed">
+                Pasokan luar DIY <strong className="text-[#2563EB]">{(pctLuarDiy || 0).toFixed(1)}%</strong>.
+                Asal utama: <strong className="text-[#0F172A]">{topOrigin}</strong> · Tujuan utama: <strong className="text-[#0D9488]">{topDest}</strong>.
+              </p>
+              <div className="w-full h-2 bg-[#F1F5F9] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#2563EB] to-[#0EA5E9] rounded-full transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, pctLuarDiy || 0))}%` }}
+                />
               </div>
             </div>
 
-            <div className="text-[10px] text-slate-400 text-center pt-2 border-t border-slate-100 mt-2">
-              Nilai positif mengindikasikan akumulasi stok lokal; negatif mengindikasikan net-exporter.
+            <div className="clean-card p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
+                      Selisih Net per Komoditas ({chartUnit})
+                    </h3>
+                    <p className="text-[10.5px] text-[#64748B]">
+                      Hijau = Surplus Net, Merah = Defisit Net
+                    </p>
+                  </div>
+                  <UnitToggle value={chartUnit} onChange={setChartUnit} />
+                </div>
+
+                <div className="h-[250px] w-full overflow-y-auto pr-1">
+                  {(() => {
+                    const active = selisihData.filter(d => Math.abs(d.selisih) >= 0.005);
+                    const neutralCount = selisihData.length - active.length;
+                    const maxAbs = Math.max(...active.map(d => Math.abs(d.selisih)), 1);
+                    if (active.length === 0) {
+                      return (
+                        <div className="h-full flex items-center justify-center text-xs text-[#94A3B8]">
+                          Tidak ada selisih net pada filter ini.
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="space-y-1.5">
+                        {active.map(d => {
+                          const pct = (Math.abs(d.selisih) / maxAbs) * 50;
+                          return (
+                            <div key={d.name} className="grid grid-cols-[120px_1fr_64px] items-center gap-2 h-6" title={`${d.name}: ${d.selisih > 0 ? '+' : ''}${formatDecimal(d.selisih, 2)} ${chartUnit}`}>
+                              <span className="text-[11px] font-medium text-[#334155] truncate">{d.name}</span>
+                              <div className="relative h-2.5 bg-[#F1F5F9] rounded-full">
+                                <div className="absolute top-[-3px] bottom-[-3px] left-1/2 w-px bg-[#CBD5E1]" />
+                                <div
+                                  className={`absolute top-0 h-full ${d.isPositive ? 'bg-emerald-500 rounded-r-full' : 'bg-rose-500 rounded-l-full'}`}
+                                  style={d.isPositive ? { left: '50%', width: `${pct}%` } : { right: '50%', width: `${pct}%` }}
+                                />
+                              </div>
+                              <span className={`text-[11px] font-semibold tabular-nums text-right ${d.isPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                {d.selisih > 0 ? '+' : ''}{formatDecimal(d.selisih, 2)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {neutralCount > 0 && (
+                          <div className="text-[10px] text-[#94A3B8] pt-1">
+                            + {neutralCount} komoditas lain seimbang (selisih ≈ 0)
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[10px] text-[#64748B] pt-2 border-t border-[#F1F5F9] mt-2">
+                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" />Defisit (net-exporter)</span>
+                <span className="flex items-center gap-1.5">Surplus (akumulasi stok)<span className="w-2 h-2 rounded-full bg-emerald-500" /></span>
+              </div>
             </div>
+
           </div>
 
         </div>
 
         {/* Bottom Section: Matriks Arus & Daftar Responden */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           
           {/* Left: Matriks Arus Masuk-Keluar per Kab/Kota */}
-          <div className="clean-card p-4 lg:col-span-8 bg-white flex flex-col justify-between" id="table-tab2-matrix">
+          <div className="clean-card p-5 lg:col-span-8 flex flex-col justify-between" id="table-tab2-matrix">
             <div>
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Matriks Arus Masuk, Keluar & Selisih per Kab/Kota (Ton; minyak goreng dalam Liter)
+                  <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
+                    Matriks Arus Masuk, Keluar &amp; Selisih per Kab/Kota
                   </h3>
-                  <p className="text-[10px] text-slate-500">
-                    Dekomposisi volume per kabupaten/kota di wilayah D.I. Yogyakarta
+                  <p className="text-[10.5px] text-[#64748B]">
+                    Dekomposisi volume per kabupaten/kota DIY (Ton; minyak goreng dalam Liter) — klik baris untuk memfokuskan komoditas
                   </p>
                 </div>
               </div>
 
-              <div className="overflow-x-auto border border-slate-200/80 rounded-xl max-h-56">
+              <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl max-h-60">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-slate-700 text-[10px] font-semibold sticky top-0">
-                    <tr className="border-b border-slate-200">
-                      <th className="px-3 py-2 bg-slate-100" rowSpan="2">Komoditas</th>
+                  <thead className="bg-[#F8FAFC] text-[#334155] text-[10px] font-semibold sticky top-0 z-20">
+                    <tr className="border-b border-[#E2E8F0]">
+                      <th className="px-3 py-2 bg-[#F8FAFC] sticky left-0 z-30 border-r border-[#E2E8F0]" rowSpan="2">Komoditas</th>
                       {REF_WILAYAH.map(w => (
-                        <th key={w.id_kab_kota} colSpan="3" className="px-2 py-1 text-center border-l border-slate-200">
+                        <th key={w.id_kab_kota} colSpan="3" className="px-2 py-1.5 text-center border-l border-[#E2E8F0]">
                           {w.nama_kab_kota.replace('Kab. ', '')}
                         </th>
                       ))}
                     </tr>
-                    <tr className="border-b border-slate-200 text-[9px]">
+                    <tr className="border-b border-[#E2E8F0] text-[9.5px] bg-[#F8FAFC]">
                       {REF_WILAYAH.map(w => (
                         <React.Fragment key={`${w.id_kab_kota}-sub`}>
-                          <th className="px-1.5 py-1 text-right text-[#1E74C7] border-l border-slate-200">Masuk</th>
-                          <th className="px-1.5 py-1 text-right text-[#0284C7]">Keluar</th>
-                          <th className="px-1.5 py-1 text-right font-bold text-slate-900">Selisih</th>
+                          <th className="px-1.5 py-1 text-right text-[#1E74C7] border-l border-[#E2E8F0]">Masuk</th>
+                          <th className="px-1.5 py-1 text-right text-[#0D9488]">Keluar</th>
+                          <th className="px-1.5 py-1 text-right font-bold text-[#0F172A]">Selisih</th>
                         </React.Fragment>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white text-[10.5px]">
-                    {tab2GroupedMatrix.map(row => (
-                      <tr key={row.id_komoditas} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-3 py-1.5 font-medium text-slate-800 whitespace-nowrap bg-slate-50/30">
-                          {row.komoditas.replace(' (Ton)', '').replace(' (Liter)', '')}
-                        </td>
-                        {REF_WILAYAH.map(w => {
-                          const dataKab = row.wilayahData?.[w.nama_kab_kota] || { masuk: 0, keluar: 0, selisih: 0 };
-                          const isSurplus = dataKab.selisih >= 0;
-                          return (
-                            <React.Fragment key={`${w.id_kab_kota}-val`}>
-                              <td className="px-1.5 py-1.5 text-right font-mono text-[#1E74C7] border-l border-slate-100">
-                                {dataKab.masuk > 0 ? formatDecimal(dataKab.masuk, 2) : '—'}
-                              </td>
-                              <td className="px-1.5 py-1.5 text-right font-mono text-[#0284C7]">
-                                {dataKab.keluar > 0 ? formatDecimal(dataKab.keluar, 2) : '—'}
-                              </td>
-                              <td className={`px-1.5 py-1.5 text-right font-mono font-bold ${
-                                dataKab.selisih === 0 ? 'text-slate-400' : isSurplus ? 'text-emerald-600' : 'text-rose-600'
-                              }`}>
-                                {dataKab.selisih !== 0 ? (isSurplus ? `+${formatDecimal(dataKab.selisih, 2)}` : formatDecimal(dataKab.selisih, 2)) : '—'}
-                              </td>
-                            </React.Fragment>
-                          );
-                        })}
-                      </tr>
-                    ))}
+                  <tbody className="divide-y divide-[#F1F5F9] bg-white text-[10.5px]">
+                    {tab2GroupedMatrix.map(row => {
+                      const isSelected = row.komoditas === selectedKomoditas;
+                      return (
+                        <tr
+                          key={row.id_komoditas}
+                          onClick={() => setSelectedKomoditas(row.komoditas)}
+                          className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#F0F9FF] font-semibold' : 'hover:bg-[#F8FAFC]'}`}
+                        >
+                          <td className={`px-3 py-1.5 font-medium text-[#101828] whitespace-nowrap sticky left-0 z-10 border-r border-[#F1F5F9] ${isSelected ? 'bg-[#F0F9FF] text-[#1D4ED8] font-bold' : 'bg-white'}`}>
+                            {row.komoditas.replace(' (Ton)', '').replace(' (Liter)', '')}
+                          </td>
+                          {REF_WILAYAH.map(w => {
+                            const dataKab = row.wilayahData?.[w.nama_kab_kota] || { masuk: 0, keluar: 0, selisih: 0 };
+                            const isSurplus = dataKab.selisih >= 0;
+                            return (
+                              <React.Fragment key={`${w.id_kab_kota}-val`}>
+                                <td className="px-1.5 py-1.5 text-right font-mono text-[#1E74C7] border-l border-[#F1F5F9]">
+                                  {dataKab.masuk > 0 ? formatDecimal(dataKab.masuk, 2) : '—'}
+                                </td>
+                                <td className="px-1.5 py-1.5 text-right font-mono text-[#0D9488]">
+                                  {dataKab.keluar > 0 ? formatDecimal(dataKab.keluar, 2) : '—'}
+                                </td>
+                                <td className={`px-1.5 py-1.5 text-right font-mono font-bold ${
+                                  dataKab.selisih === 0 ? 'text-[#94A3B8]' : isSurplus ? 'text-emerald-600' : 'text-rose-600'
+                                }`}>
+                                  {dataKab.selisih !== 0 ? (isSurplus ? `+${formatDecimal(dataKab.selisih, 2)}` : formatDecimal(dataKab.selisih, 2)) : '—'}
+                                </td>
+                              </React.Fragment>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
 
-            <div className="text-[10px] text-slate-400 text-center pt-2 border-t border-slate-100 mt-2">
+            <div className="text-[10px] text-[#64748B] text-right pt-2 border-t border-[#F1F5F9] mt-2">
               Selisih = (Masuk - Keluar). Nilai positif menunjukkan surplus pasokan kabupaten.
             </div>
           </div>
 
           {/* Right: Responden List with Password Modal Trigger */}
-          <div className="clean-card p-4 lg:col-span-4 bg-white flex flex-col justify-between">
+          <div className="clean-card p-5 lg:col-span-4 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <div>
@@ -478,7 +541,7 @@ export function Tab2DetailArus() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {paginatedRespondents.map((resp, idx) => (
-                      <tr key={resp.id_responden || idx} className="hover:bg-slate-50 transition-colors">
+                      <tr key={resp.uid || `${resp.id_responden}-${idx}`} className="hover:bg-slate-50 transition-colors">
                         <td className="px-2.5 py-1.5 font-medium text-slate-900 truncate max-w-[110px]">
                           {isRespondentUnlocked ? (
                             resp.nama_responden

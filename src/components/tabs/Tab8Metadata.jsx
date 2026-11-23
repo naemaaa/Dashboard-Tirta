@@ -31,6 +31,8 @@ export function Tab8Metadata() {
   const [selectedKlasterTable, setSelectedKlasterTable] = useState('pedagang_besar');
 
   const data = useDashboardStore(state => state.data);
+  const theme = useDashboardStore(state => state.theme);
+  const isOnDarkCanvas = theme === 'dark' || theme === 'slate';
 
   // Hitungan sampel diambil langsung dari laporan_ringkasan (bukan angka statis laporan kajian).
   // Responden unik = id_responden + tipe_responden (id yang sama bisa dipakai PB & Produsen).
@@ -170,176 +172,156 @@ export function Tab8Metadata() {
   );
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-4 pb-12">
       
-      {/* 1. Header Banner (Institutional Style) */}
-      <div className="bg-gradient-to-r from-[#0A2E5C] via-[#0D3E77] to-[#1E74C7] rounded-3xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 max-w-4xl">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className="bg-[#C89B3C] text-[#0A2E5C] text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow-2xs">
-              Dokumen Referensi Resmi
-            </span>
-            <span className="bg-white/10 text-white text-[11px] font-semibold px-3 py-1 rounded-full border border-white/20">
-              Kajian Aliran Komoditas DIY 2026
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
-            Metadata, Metodologi Kajian, & QC System
+      {/* 1. Page Title (Consistent with Tab 1–7) */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
+        <div>
+          <h1 className={`text-2xl sm:text-[26px] font-extrabold tracking-tight leading-tight ${isOnDarkCanvas ? 'text-white' : 'text-[#0F172A]'}`}>
+            Metadata, Metodologi Kajian &amp; QC System
           </h1>
-          <p className="text-sm text-[#DCEAFA] leading-relaxed max-w-3xl">
-            Landasan metodologis, struktur kerangka sampel {sampleStats.totalResponden} responden panel, spesifikasi operasional {komoditasSpecs.length} kelompok komoditas strategis ({sampleStats.jumlahKomoditas} varian), formulasi EWS, serta protokol pengendalian mutu data sebagai acuan analisis Pengendalian Inflasi Daerah (TPID DIY).
+          <p className={`text-xs mt-1 ${isOnDarkCanvas ? 'text-slate-300' : 'text-[#64748B]'}`}>
+            Landasan metodologis, struktur sampel {sampleStats.totalResponden} responden panel, spesifikasi {komoditasSpecs.length} kelompok komoditas, serta protokol mutu data TPID DIY
           </p>
         </div>
+        <span className="h-8 px-3.5 rounded-full bg-white border border-[#E2E8F0] shadow-2xs flex items-center gap-1.5 text-xs font-semibold text-[#334155] self-start sm:self-auto shrink-0">
+          <BookOpen className="w-3.5 h-3.5 text-[#2563EB]" />
+          <span>Kajian TIRTA DIY 2026</span>
+        </span>
       </div>
 
-      {/* 2. Key Metadata Quick Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E7EC] shadow-2xs">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-[#F2F7FD] text-[#0D3E77] flex items-center justify-center font-bold">
-              <Users className="w-5 h-5 text-[#1E74C7]" />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-[#101828]">{sampleStats.totalResponden}</div>
-              <div className="text-xs font-semibold text-[#667085]">Total Responden Panel</div>
+      {/* 2. 4-CARD KPI ROW (Streamline-Inspired Consistent Top Hierarchy!) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        {/* KPI 1: Vibrant Blue Focal Card */}
+        <div className="kpi-blue-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-blue-100">Total Responden Panel</span>
+            <div className="w-9 h-9 rounded-full bg-white text-[#1D4ED8] flex items-center justify-center shrink-0 shadow-xs">
+              <Users className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] text-[#475467] font-medium pt-2 border-t border-[#F2F4F7]">
-            {sampleStats.prod.totals.total} Produsen + {sampleStats.pb.totals.total} Pedagang Besar
+          <div className="text-2xl font-extrabold text-white tabular-nums tracking-tight">
+            {sampleStats.totalResponden} <span className="text-xs font-semibold text-blue-100">Panel</span>
+          </div>
+          <div className="text-[11px] text-blue-100/90 font-medium">
+            {sampleStats.prod.totals.total} Produsen · {sampleStats.pb.totals.total} Pedagang Besar
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E7EC] shadow-2xs">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-[#F0FDF4] text-[#166534] flex items-center justify-center font-bold">
-              <Building2 className="w-5 h-5 text-[#12B76A]" />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-[#101828]">{komoditasSpecs.length}</div>
-              <div className="text-xs font-semibold text-[#667085]">Kelompok Komoditas</div>
+        {/* KPI 2: Kelompok Komoditas */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Kelompok Komoditas</span>
+            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+              <Building2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] text-[#475467] font-medium pt-2 border-t border-[#F2F4F7]">
-            {sampleStats.jumlahKomoditas} varian · Volatile & Administered Foods
+          <div className="text-2xl font-extrabold text-[#0F172A] tabular-nums tracking-tight">
+            {komoditasSpecs.length} <span className="text-xs font-semibold text-[#64748B]">Kelompok</span>
           </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E7EC] shadow-2xs">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-[#FFFAEB] text-[#B54708] flex items-center justify-center font-bold">
-              <MapPin className="w-5 h-5 text-[#F79009]" />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-[#101828]">{sampleStats.jumlahKab}</div>
-              <div className="text-xs font-semibold text-[#667085]">Kabupaten / Kota</div>
-            </div>
-          </div>
-          <div className="text-[11px] text-[#475467] font-medium pt-2 border-t border-[#F2F4F7]">
-            Cakupan Intra & Ekstra DIY
+          <div className="text-[11px] text-[#64748B] font-medium">
+            {sampleStats.jumlahKomoditas} varian strategis dipantau
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E4E7EC] shadow-2xs">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-xl bg-[#F4F3FF] text-[#5925DC] flex items-center justify-center font-bold">
-              <ShieldCheck className="w-5 h-5 text-[#7A5AF8]" />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-[#101828]">{fmtPct(sampleStats.pctLolos)}%</div>
-              <div className="text-xs font-semibold text-[#667085]">Data Lolos Validasi</div>
+        {/* KPI 3: Kabupaten / Kota */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Cakupan Wilayah</span>
+            <div className="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <MapPin className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-[11px] text-[#475467] font-medium pt-2 border-t border-[#F2F4F7]">
-            {sampleStats.jumlahDitandai} baris ditandai toko tutup / tidak lapor
+          <div className="text-2xl font-extrabold text-[#2563EB] tabular-nums tracking-tight">
+            {sampleStats.jumlahKab} <span className="text-xs font-semibold text-[#64748B]">Kab/Kota</span>
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium">
+            Koridor intra &amp; ekstra DIY
           </div>
         </div>
+
+        {/* KPI 4: Data Lolos Validasi */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Data Lolos Validasi</span>
+            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-extrabold text-emerald-600 tabular-nums tracking-tight">
+            {fmtPct(sampleStats.pctLolos)}%
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium truncate">
+            {sampleStats.jumlahDitandai} baris ditandai tidak aktif
+          </div>
+        </div>
+
       </div>
 
-      {/* 3. Navigation Tabs within Metadata */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#E4E7EC] pb-2">
-        <button
-          onClick={() => setActiveSection('responden')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeSection === 'responden'
-              ? 'bg-[#0D3E77] text-white shadow-xs'
-              : 'bg-white text-[#475467] hover:bg-[#F9FAFB] border border-[#E4E7EC]'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>1. Cakupan Responden & Sampel</span>
-        </button>
-
-        <button
-          onClick={() => setActiveSection('komoditas')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeSection === 'komoditas'
-              ? 'bg-[#0D3E77] text-white shadow-xs'
-              : 'bg-white text-[#475467] hover:bg-[#F9FAFB] border border-[#E4E7EC]'
-          }`}
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>2. Spesifikasi {komoditasSpecs.length} Komoditas</span>
-        </button>
-
-        <button
-          onClick={() => setActiveSection('metode')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeSection === 'metode'
-              ? 'bg-[#0D3E77] text-white shadow-xs'
-              : 'bg-white text-[#475467] hover:bg-[#F9FAFB] border border-[#E4E7EC]'
-          }`}
-        >
-          <Calculator className="w-4 h-4" />
-          <span>3. Formula EWS & Neraca Tataniaga</span>
-        </button>
-
-        <button
-          onClick={() => setActiveSection('qc')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeSection === 'qc'
-              ? 'bg-[#0D3E77] text-white shadow-xs'
-              : 'bg-white text-[#475467] hover:bg-[#F9FAFB] border border-[#E4E7EC]'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>4. Quality Control & Audit Trail</span>
-        </button>
+      {/* 3. Segmented Pill Sub-Tab Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[#E2E8F0]/70 border border-[#E2E8F0]">
+          {[
+            { id: 'responden', icon: Users, label: '1. Cakupan Responden & Sampel' },
+            { id: 'komoditas', icon: FileSpreadsheet, label: `2. Spesifikasi ${komoditasSpecs.length} Komoditas` },
+            { id: 'metode', icon: Calculator, label: '3. Formula EWS & Neraca' },
+            { id: 'qc', icon: ShieldCheck, label: '4. Quality Control & Audit' },
+          ].map(sec => {
+            const Icon = sec.icon;
+            const active = activeSection === sec.id;
+            return (
+              <button
+                key={sec.id}
+                onClick={() => setActiveSection(sec.id)}
+                aria-pressed={active}
+                className={`flex items-center gap-2 h-8 px-3.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white text-[#0F172A] shadow-2xs'
+                    : 'text-[#64748B] hover:text-[#0F172A]'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#2563EB]' : 'text-[#94A3B8]'}`} />
+                <span>{sec.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* SECTION 1: RESPONDEN & STRATEGI SAMPLING */}
       {activeSection === 'responden' && (
-        <div className="space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-[#E4E7EC] shadow-2xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F2F4F7]">
+        <div className="space-y-4">
+          <div className="clean-card p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#F1F5F9]">
               <div>
-                <h2 className="text-lg font-bold text-[#101828] flex items-center gap-2">
-                  <Users className="w-5 h-5 text-[#1E74C7]" />
+                <h2 className="text-sm font-bold text-[#101828] uppercase tracking-wider flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#2563EB]" />
                   Distribusi Responden Panel Mingguan DIY (Tahun 2026)
                 </h2>
-                <p className="text-xs text-[#667085] mt-0.5">
-                  Rincian sebaran sampel produsen dan pedagang besar di 5 Kabupaten/Kota DIY.
+                <p className="text-[11px] text-[#64748B] mt-0.5">
+                  Rincian sebaran sampel produsen dan pedagang besar di 5 Kabupaten/Kota DIY
                 </p>
               </div>
 
               {/* Toggle Klaster Table */}
-              <div className="flex items-center gap-1 bg-[#F2F4F7] p-1 rounded-xl border border-[#E4E7EC]">
+              <div className="inline-flex items-center gap-1 bg-[#E2E8F0]/70 p-1 rounded-full border border-[#E2E8F0]">
                 <button
                   onClick={() => setSelectedKlasterTable('pedagang_besar')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                     selectedKlasterTable === 'pedagang_besar'
-                      ? 'bg-white text-[#0D3E77] shadow-xs'
-                      : 'text-[#667085] hover:text-[#101828]'
+                      ? 'bg-white text-[#0F172A] shadow-2xs'
+                      : 'text-[#64748B] hover:text-[#0F172A]'
                   }`}
                 >
                   Pedagang Besar ({sampleStats.pb.totals.total} PB)
                 </button>
                 <button
                   onClick={() => setSelectedKlasterTable('produsen')}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                     selectedKlasterTable === 'produsen'
-                      ? 'bg-white text-[#0D3E77] shadow-xs'
-                      : 'text-[#667085] hover:text-[#101828]'
+                      ? 'bg-white text-[#0F172A] shadow-2xs'
+                      : 'text-[#64748B] hover:text-[#0F172A]'
                   }`}
                 >
                   Produsen ({sampleStats.prod.totals.total} Usaha)
@@ -348,41 +330,41 @@ export function Tab8Metadata() {
             </div>
 
             {/* Table Display */}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F8FAFC] text-[#344054] font-bold border-b border-[#E4E7EC]">
-                    <th className="py-3 px-4">Komoditas Strategis</th>
-                    <th className="py-3 px-3 text-center">Bantul</th>
-                    <th className="py-3 px-3 text-center">Gunungkidul</th>
-                    <th className="py-3 px-3 text-center">Yogyakarta</th>
-                    <th className="py-3 px-3 text-center">Kulon Progo</th>
-                    <th className="py-3 px-3 text-center">Sleman</th>
-                    <th className="py-3 px-4 text-center bg-[#F2F7FD] text-[#0D3E77]">Total Responden</th>
+                  <tr className="bg-[#F8FAFC] text-[#334155] font-semibold text-[10.5px] border-b border-[#E2E8F0]">
+                    <th className="py-2.5 px-4">Komoditas Strategis</th>
+                    <th className="py-2.5 px-3 text-center">Bantul</th>
+                    <th className="py-2.5 px-3 text-center">Gunungkidul</th>
+                    <th className="py-2.5 px-3 text-center">Yogyakarta</th>
+                    <th className="py-2.5 px-3 text-center">Kulon Progo</th>
+                    <th className="py-2.5 px-3 text-center">Sleman</th>
+                    <th className="py-2.5 px-4 text-center bg-[#F0F9FF] text-[#1D4ED8] font-bold">Total Responden</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F2F4F7] text-[#344054]">
+                <tbody className="divide-y divide-[#F1F5F9] text-[#334155]">
                   {activeSample.table.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-[#F9FAFB] transition-colors">
-                      <td className="py-2.5 px-4 font-semibold text-[#101828]">{row.komoditas}</td>
-                      <td className="py-2.5 px-3 text-center">{row.bantul}</td>
-                      <td className="py-2.5 px-3 text-center">{row.gunungkidul}</td>
-                      <td className="py-2.5 px-3 text-center">{row.yogyakarta}</td>
-                      <td className="py-2.5 px-3 text-center">{row.kulonprogo}</td>
-                      <td className="py-2.5 px-3 text-center">{row.sleman}</td>
-                      <td className="py-2.5 px-4 text-center font-bold bg-[#F8FAFC] text-[#0D3E77]">{row.total}</td>
+                    <tr key={idx} className="hover:bg-[#F8FAFC] transition-colors">
+                      <td className="py-2 px-4 font-semibold text-[#101828]">{row.komoditas}</td>
+                      <td className="py-2 px-3 text-center font-mono">{row.bantul}</td>
+                      <td className="py-2 px-3 text-center font-mono">{row.gunungkidul}</td>
+                      <td className="py-2 px-3 text-center font-mono">{row.yogyakarta}</td>
+                      <td className="py-2 px-3 text-center font-mono">{row.kulonprogo}</td>
+                      <td className="py-2 px-3 text-center font-mono">{row.sleman}</td>
+                      <td className="py-2 px-4 text-center font-mono font-bold bg-[#F8FAFC] text-[#1D4ED8]">{row.total}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-[#0A2E5C] text-white font-bold">
-                    <td className="py-3 px-4">TOTAL RESPONDEN UNIK {selectedKlasterTable === 'pedagang_besar' ? 'PB' : 'PRODUSEN'}</td>
-                    <td className="py-3 px-3 text-center">{activeSample.totals.bantul}</td>
-                    <td className="py-3 px-3 text-center">{activeSample.totals.gunungkidul}</td>
-                    <td className="py-3 px-3 text-center">{activeSample.totals.yogyakarta}</td>
-                    <td className="py-3 px-3 text-center">{activeSample.totals.kulonprogo}</td>
-                    <td className="py-3 px-3 text-center">{activeSample.totals.sleman}</td>
-                    <td className="py-3 px-4 text-center bg-[#C89B3C] text-[#0A2E5C]">
+                  <tr className="bg-[#0F172A] text-white font-bold text-[11px]">
+                    <td className="py-2.5 px-4">TOTAL RESPONDEN UNIK {selectedKlasterTable === 'pedagang_besar' ? 'PB' : 'PRODUSEN'}</td>
+                    <td className="py-2.5 px-3 text-center font-mono">{activeSample.totals.bantul}</td>
+                    <td className="py-2.5 px-3 text-center font-mono">{activeSample.totals.gunungkidul}</td>
+                    <td className="py-2.5 px-3 text-center font-mono">{activeSample.totals.yogyakarta}</td>
+                    <td className="py-2.5 px-3 text-center font-mono">{activeSample.totals.kulonprogo}</td>
+                    <td className="py-2.5 px-3 text-center font-mono">{activeSample.totals.sleman}</td>
+                    <td className="py-2.5 px-4 text-center font-mono bg-[#2563EB] text-white">
                       {activeSample.totals.total}
                     </td>
                   </tr>
@@ -390,12 +372,12 @@ export function Tab8Metadata() {
               </table>
             </div>
 
-            <div className="p-4 bg-[#F2F7FD] border border-[#B3D4F2] rounded-xl text-xs text-[#0D3E77] space-y-1">
-              <div className="font-bold flex items-center gap-1.5">
-                <Info className="w-4 h-4 text-[#1E74C7]" />
+            <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs text-[#334155] space-y-1">
+              <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
+                <Info className="w-4 h-4 text-[#2563EB]" />
                 Ketentuan Operasional Sampel (ToR Bank Indonesia KPw DIY)
               </div>
-              <p className="text-[#344054] leading-relaxed">
+              <p className="text-[#475569] leading-relaxed">
                 • <strong>Produsen</strong>: Minimal 3 data kuantitas per komoditas pada sentra produksi utama dengan target cakupan &ge; 80% volume produksi kabupaten/kota.<br />
                 • <strong>Pedagang Besar (PB)</strong>: Minimal 3 data kuantitas per komoditas pada masing-masing kabupaten/kota tempat aktivitas komoditas tersedia.
               </p>
@@ -403,27 +385,27 @@ export function Tab8Metadata() {
           </div>
 
           {/* Sampling Strategy Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-2xl border border-[#E4E7EC] shadow-2xs space-y-3">
-              <div className="flex items-center gap-2.5 text-[#0D3E77] font-bold text-sm">
-                <div className="w-8 h-8 rounded-lg bg-[#F2F7FD] flex items-center justify-center text-[#1E74C7]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="clean-card p-5 space-y-2.5">
+              <div className="flex items-center gap-2.5 text-[#0F172A] font-bold text-xs uppercase tracking-wider">
+                <div className="w-8 h-8 rounded-full bg-[#2563EB] flex items-center justify-center text-white">
                   <Scale className="w-4 h-4" />
                 </div>
                 Certainty Selection (Pelaku Dominan)
               </div>
-              <p className="text-xs text-[#475467] leading-relaxed">
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Digunakan untuk pelaku usaha skala besar dan distributor utama yang menguasai mayoritas arus barang. Certainty selection memastikan volume perdagangan utama tercakup penuh (&gt;80% pangsa pasar) sehingga tidak terlewat dalam estimasi agregat.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-[#E4E7EC] shadow-2xs space-y-3">
-              <div className="flex items-center gap-2.5 text-[#0D3E77] font-bold text-sm">
-                <div className="w-8 h-8 rounded-lg bg-[#F0FDF4] flex items-center justify-center text-[#12B76A]">
+            <div className="clean-card p-5 space-y-2.5">
+              <div className="flex items-center gap-2.5 text-[#0F172A] font-bold text-xs uppercase tracking-wider">
+                <div className="w-8 h-8 rounded-full bg-[#0F172A] flex items-center justify-center text-white">
                   <Layers className="w-4 h-4" />
                 </div>
-                Stratified & Snowball Sampling
+                Stratified &amp; Snowball Sampling
               </div>
-              <p className="text-xs text-[#475467] leading-relaxed">
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Digunakan untuk pelaku skala menengah dan kecil guna menangkap variasi saluran pemasaran, jaringan lokal, serta keragaman harga beli/jual di simpul-simpul distribusi sekunder di 5 Kabupaten/Kota.
               </p>
             </div>
@@ -434,41 +416,41 @@ export function Tab8Metadata() {
       {/* SECTION 2: SPESIFIKASI 10 KOMODITAS */}
       {activeSection === 'komoditas' && (
         <div className="space-y-4">
-          <div className="bg-white p-6 rounded-2xl border border-[#E4E7EC] shadow-2xs space-y-4">
+          <div className="clean-card p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-[#101828]">Spesifikasi Operasional 10 Komoditas Strategis</h2>
-                <p className="text-xs text-[#667085]">Definisi baku komoditas, pemasok utama, dan satuan pencatatan dalam Kajian TIRTA DIY 2026.</p>
+                <h2 className="text-sm font-bold text-[#101828] uppercase tracking-wider">Spesifikasi Operasional 10 Komoditas Strategis</h2>
+                <p className="text-[11px] text-[#64748B]">Definisi baku komoditas, pemasok utama, dan satuan pencatatan dalam Kajian TIRTA DIY 2026</p>
               </div>
 
               {/* Search Bar */}
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Cari komoditas..."
                   value={searchCommodity}
                   onChange={(e) => setSearchCommodity(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-[#F9FAFB] border border-[#D0D5DD] rounded-xl text-xs text-[#101828] focus:outline-none focus:border-[#0D3E77]"
+                  className="w-full h-9 pl-9 pr-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-full text-xs text-[#101828] focus:outline-none focus:border-[#0EA5E9]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
               {filteredSpecs.map((item) => (
-                <div key={item.id} className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E4E7EC] space-y-2 hover:border-[#B3D4F2] transition-all">
+                <div key={item.id} className="p-4 bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] space-y-2 hover:border-[#93C5FD] transition-all">
                   <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-sm text-[#0D3E77]">{item.nama}</span>
-                    <span className="text-[10px] font-bold bg-[#E0E2E5] text-[#344054] px-2 py-0.5 rounded-full uppercase">
-                      Satuan: {item.satuan}
+                    <span className="font-extrabold text-sm text-[#0F172A]">{item.nama}</span>
+                    <span className="text-[10px] font-semibold bg-white border border-[#E2E8F0] text-[#334155] px-2.5 py-0.5 rounded-full">
+                      {item.satuan}
                     </span>
                   </div>
-                  <p className="text-xs text-[#344054] leading-relaxed">
+                  <p className="text-xs text-[#334155] leading-relaxed">
                     <strong>Spesifikasi:</strong> {item.spesifikasi}
                   </p>
-                  <div className="text-[11px] text-[#475467] bg-white p-2.5 rounded-xl border border-[#EAECF0] space-y-1">
-                    <div><strong>Sentra / Asal Utama:</strong> {item.pemasokUtama}</div>
-                    <div className="text-[#667085]"><strong>Karakteristik Arus:</strong> {item.karakteristik}</div>
+                  <div className="text-[11px] text-[#475569] bg-white p-3 rounded-xl border border-[#E2E8F0] space-y-1">
+                    <div><strong className="text-[#0F172A]">Sentra / Asal Utama:</strong> {item.pemasokUtama}</div>
+                    <div className="text-[#64748B]"><strong className="text-[#334155]">Karakteristik Arus:</strong> {item.karakteristik}</div>
                   </div>
                 </div>
               ))}
@@ -479,33 +461,33 @@ export function Tab8Metadata() {
 
       {/* SECTION 3: FORMULA EWS & NERACA TATANIAGA */}
       {activeSection === 'metode' && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Neraca Tataniaga Box */}
-          <div className="bg-white p-6 rounded-2xl border border-[#E4E7EC] shadow-2xs space-y-4">
-            <h2 className="text-lg font-bold text-[#101828] flex items-center gap-2">
-              <Calculator className="w-5 h-5 text-[#0D3E77]" />
+          <div className="clean-card p-6 space-y-4">
+            <h2 className="text-sm font-bold text-[#101828] uppercase tracking-wider flex items-center gap-2">
+              <Calculator className="w-4 h-4 text-[#2563EB]" />
               Kerangka Persamaan Neraca Tataniaga (Supply-Utilization Balance)
             </h2>
-            <p className="text-xs text-[#667085]">
-              Persamaan akuntansi fisik komoditas mingguan yang menghubungkan sumber pasokan dan penggunaan di wilayah DIY.
+            <p className="text-[11px] text-[#64748B]">
+              Persamaan akuntansi fisik komoditas mingguan yang menghubungkan sumber pasokan dan penggunaan di wilayah DIY
             </p>
 
-            <div className="p-5 bg-[#0A2E5C] text-white rounded-2xl font-mono text-xs text-center leading-relaxed shadow-sm overflow-x-auto">
-              <span className="text-[#FDB022] font-bold">PRODUKSI</span> + <span className="text-[#38BDF8] font-bold">ARUS MASUK</span> + <span className="text-[#4ADE80] font-bold">STOK AWAL</span> = <span className="text-[#F472B6] font-bold">PENGGUNAAN LOKAL</span> + <span className="text-[#FB923C] font-bold">ARUS KELUAR</span> + <span className="text-[#A78BFA] font-bold">SUSUT</span> + <span className="text-[#4ADE80] font-bold">STOK AKHIR</span> + <span className="text-[#F87171] font-bold">RESIDUAL</span>
+            <div className="p-4 bg-[#0F172A] text-white rounded-2xl font-mono text-xs text-center leading-relaxed shadow-xs overflow-x-auto">
+              <span className="text-[#FBBF24] font-bold">PRODUKSI</span> + <span className="text-[#38BDF8] font-bold">ARUS MASUK</span> + <span className="text-[#34D399] font-bold">STOK AWAL</span> = <span className="text-[#F472B6] font-bold">PENGGUNAAN LOKAL</span> + <span className="text-[#FB923C] font-bold">ARUS KELUAR</span> + <span className="text-[#A78BFA] font-bold">SUSUT</span> + <span className="text-[#34D399] font-bold">STOK AKHIR</span> + <span className="text-[#F87171] font-bold">RESIDUAL</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="p-4 bg-[#F2F7FD] border border-[#B3D4F2] rounded-xl space-y-1.5">
-                <div className="font-bold text-[#0D3E77]">Arti & Fungsi Residual Neraca</div>
-                <p className="text-[#344054] leading-relaxed">
+              <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl space-y-1.5">
+                <div className="font-bold text-[#0F172A]">Arti &amp; Fungsi Residual Neraca</div>
+                <p className="text-[#475569] leading-relaxed">
                   Residual menunjukkan selisih pasokan dan pemanfaatan yang belum terjelaskan (misal: akibat unobserved trade, transaksi terhitung ganda, atau perbedaan konversi). Residual berfungsi sebagai <strong>Quality Gate</strong> akurasi data dashboard.
                 </p>
               </div>
 
-              <div className="p-4 bg-[#F0FDF4] border border-[#ABEFC6] rounded-xl space-y-1.5">
-                <div className="font-bold text-[#12B76A]">Formula Selisih Neto (Net Flow)</div>
-                <p className="text-[#344054] leading-relaxed">
-                  <code className="bg-white px-1.5 py-0.5 rounded font-bold text-[#0D3E77]">Net Flow_t = Inflow_t - Outflow_t</code><br />
+              <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl space-y-1.5">
+                <div className="font-bold text-emerald-700">Formula Selisih Neto (Net Flow)</div>
+                <p className="text-[#475569] leading-relaxed">
+                  <code className="bg-white border border-[#E2E8F0] px-1.5 py-0.5 rounded font-bold text-[#2563EB]">Net Flow_t = Inflow_t - Outflow_t</code><br />
                   Nilai positif menunjukkan wilayah berfungsi sebagai penerima bersih (net absorber), sedangkan nilai negatif menunjukkan penyalur bersih (net distributor).
                 </p>
               </div>
@@ -513,196 +495,150 @@ export function Tab8Metadata() {
           </div>
 
           {/* Formulasi EWS Alert Levels — BASED ON DATASET EWS (Database 2) */}
-          <div className="bg-white p-6 rounded-2xl border border-[#E4E7EC] shadow-2xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F2F4F7] pb-3">
+          <div className="clean-card p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
               <div>
-                <h2 className="text-lg font-bold text-[#101828] flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-[#F79009]" />
-                  Dokumentasi Rumus ALPS & Simulasi (Metodologi EWS)
+                <h2 className="text-sm font-bold text-[#101828] uppercase tracking-wider flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
+                  Dokumentasi Rumus ALPS &amp; Simulasi (Metodologi EWS)
                 </h2>
-                <p className="text-xs text-[#667085] mt-0.5">
-                  Formulasi baku perhitungan indikator ALPS (Approach of Limiting Prices and Supplies), deviasi harga, dan simulasi shock prospektif.
+                <p className="text-[11px] text-[#64748B] mt-0.5">
+                  Formulasi baku perhitungan indikator ALPS (Approach of Limiting Prices and Supplies), deviasi harga, dan simulasi shock prospektif
                 </p>
               </div>
-              <span className="bg-[#0A2E5C] text-white text-[11px] font-mono px-3 py-1 rounded-full font-bold self-start sm:self-auto">
+              <span className="bg-[#0F172A] text-white text-[10.5px] font-mono px-3 py-1 rounded-full font-bold self-start sm:self-auto">
                 Model ETS 12-Bulan
               </span>
             </div>
 
             {/* Official ALPS Formula Table (From Kajian Document) */}
-            <div className="overflow-x-auto rounded-2xl border border-[#0D3E77] shadow-xs">
+            <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#0A2E5C] text-white font-bold">
-                    <th className="py-3 px-4 w-1/5">Variabel</th>
-                    <th className="py-3 px-4 w-2/5">Formula Konsep</th>
-                    <th className="py-3 px-3 text-center w-1/6 bg-[#0D3E77]">Contoh Hasil (Formula Aktif)</th>
-                    <th className="py-3 px-4 w-1/3">Interpretasi</th>
+                  <tr className="bg-[#F8FAFC] text-[#334155] font-semibold text-[10.5px] border-b border-[#E2E8F0]">
+                    <th className="py-2.5 px-4 w-1/5">Variabel</th>
+                    <th className="py-2.5 px-4 w-2/5">Formula Konsep</th>
+                    <th className="py-2.5 px-3 text-center w-1/6 bg-[#F0F9FF] text-[#1D4ED8] font-bold">Contoh Hasil</th>
+                    <th className="py-2.5 px-4 w-1/3">Interpretasi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E7EC] bg-white text-[#344054]">
+                <tbody className="divide-y divide-[#F1F5F9] bg-white text-[#334155]">
                   <tr className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-bold text-[#101828]">Harga Aktual</td>
-                    <td className="py-2.5 px-4">Harga observasi PIHPS</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-semibold bg-[#F2F7FD]">Rp 14.450</td>
-                    <td className="py-2.5 px-4 text-[#667085]">Tautan langsung ke database sumber.</td>
+                    <td className="py-2 px-4 font-bold text-[#101828]">Harga Aktual</td>
+                    <td className="py-2 px-4">Harga observasi PIHPS</td>
+                    <td className="py-2 px-3 text-center font-mono font-semibold bg-[#F8FAFC]">Rp 14.450</td>
+                    <td className="py-2 px-4 text-[#64748B]">Tautan langsung ke database sumber.</td>
                   </tr>
                   <tr className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-bold text-[#101828]">Harga Expected</td>
-                    <td className="py-2.5 px-4">Forecast exponential smoothing musiman berdasarkan observasi historis sebelum periode t</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-semibold bg-[#F2F7FD]">Rp 14.552</td>
-                    <td className="py-2.5 px-4 text-[#667085]">Harga normal/expected berbasis ETS dengan musim 12 bulan.</td>
+                    <td className="py-2 px-4 font-bold text-[#101828]">Harga Expected</td>
+                    <td className="py-2 px-4">Forecast exponential smoothing musiman berdasarkan observasi historis sebelum periode t</td>
+                    <td className="py-2 px-3 text-center font-mono font-semibold bg-[#F8FAFC]">Rp 14.552</td>
+                    <td className="py-2 px-4 text-[#64748B]">Harga normal/expected berbasis ETS dengan musim 12 bulan.</td>
                   </tr>
                   <tr className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-bold text-[#101828]">Residual</td>
-                    <td className="py-2.5 px-4 font-mono font-semibold text-[#0D3E77]">Actual - Expected</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-semibold text-[#D92D20] bg-[#F2F7FD]">-Rp 102</td>
-                    <td className="py-2.5 px-4 text-[#667085]">Deviasi harga aktual dari harga normal.</td>
+                    <td className="py-2 px-4 font-bold text-[#101828]">Residual</td>
+                    <td className="py-2 px-4 font-mono font-semibold text-[#2563EB]">Actual - Expected</td>
+                    <td className="py-2 px-3 text-center font-mono font-semibold text-rose-600 bg-[#F8FAFC]">-Rp 102</td>
+                    <td className="py-2 px-4 text-[#64748B]">Deviasi harga aktual dari harga normal.</td>
                   </tr>
                   <tr className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-bold text-[#101828]">Residual SD</td>
-                    <td className="py-2.5 px-4 font-mono">STDEV.S residual historis rolling window</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-semibold bg-[#F2F7FD]">Rp 368</td>
-                    <td className="py-2.5 px-4 text-[#667085]">Skala volatilitas/error normal model.</td>
+                    <td className="py-2 px-4 font-bold text-[#101828]">Residual SD</td>
+                    <td className="py-2 px-4 font-mono">STDEV.S residual historis rolling window</td>
+                    <td className="py-2 px-3 text-center font-mono font-semibold bg-[#F8FAFC]">Rp 368</td>
+                    <td className="py-2 px-4 text-[#64748B]">Skala volatilitas/error normal model.</td>
                   </tr>
-                  <tr className="bg-[#FFFAEB] hover:bg-[#FEF0C7]">
-                    <td className="py-3 px-4 font-black text-[#B54708]">ALPS</td>
-                    <td className="py-3 px-4 font-mono font-extrabold text-[#B54708]">Residual / Residual SD</td>
-                    <td className="py-3 px-3 text-center font-mono font-black text-[#B54708] bg-[#FEF0C7] text-sm">-0,278</td>
-                    <td className="py-3 px-4 font-bold text-[#B54708]">Standardized price deviation.</td>
+                  <tr className="bg-amber-50/70">
+                    <td className="py-2.5 px-4 font-extrabold text-amber-800">ALPS</td>
+                    <td className="py-2.5 px-4 font-mono font-bold text-amber-800">Residual / Residual SD</td>
+                    <td className="py-2.5 px-3 text-center font-mono font-extrabold text-amber-800 bg-amber-100/70">-0,278</td>
+                    <td className="py-2.5 px-4 font-semibold text-amber-800">Standardized price deviation.</td>
                   </tr>
                   <tr className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-bold text-[#101828]">Status ALPS</td>
-                    <td className="py-2.5 px-4">Threshold enam tingkat</td>
-                    <td className="py-2.5 px-3 text-center bg-[#F2F7FD]">
-                      <span className="bg-[#12B76A] text-white px-2.5 py-0.5 rounded-full font-extrabold text-[11px]">Normal</span>
+                    <td className="py-2 px-4 font-bold text-[#101828]">Status ALPS</td>
+                    <td className="py-2 px-4">Threshold enam tingkat</td>
+                    <td className="py-2 px-3 text-center bg-[#F8FAFC]">
+                      <span className="bg-emerald-600 text-white px-2.5 py-0.5 rounded-full font-bold text-[10.5px]">Normal</span>
                     </td>
-                    <td className="py-2.5 px-4 text-[#667085]">Sangat Rendah, Rendah, Normal, Waspada, Tinggi, Sangat Tinggi.</td>
+                    <td className="py-2 px-4 text-[#64748B]">Sangat Rendah, Rendah, Normal, Waspada, Tinggi, Sangat Tinggi.</td>
                   </tr>
                   <tr className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-bold text-[#101828]">Harga Simulasi</td>
-                    <td className="py-2.5 px-4 font-mono">Basis × (1+Shock); berantai hingga horizon terpilih</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-semibold bg-[#F2F7FD]">Rp 25.250</td>
-                    <td className="py-2.5 px-4 text-[#667085]">Harga prospektif; shock pengguna berlaku pada bulan +1 s.d. +3.</td>
+                    <td className="py-2 px-4 font-bold text-[#101828]">Harga Simulasi</td>
+                    <td className="py-2 px-4 font-mono">Basis × (1+Shock); berantai hingga horizon terpilih</td>
+                    <td className="py-2 px-3 text-center font-mono font-semibold bg-[#F8FAFC]">Rp 25.250</td>
+                    <td className="py-2 px-4 text-[#64748B]">Harga prospektif; shock pengguna berlaku pada bulan +1 s.d. +3.</td>
                   </tr>
                   <tr className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 px-4 font-bold text-[#101828]">Expected Future</td>
-                    <td className="py-2.5 px-4 font-mono">FORECAST.ETS ke tanggal future hingga 1-12 bulan</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-semibold bg-[#F2F7FD]">Rp 22.537</td>
-                    <td className="py-2.5 px-4 text-[#667085]">Baseline harga normal ETS untuk horizon yang dipilih.</td>
+                    <td className="py-2 px-4 font-bold text-[#101828]">Expected Future</td>
+                    <td className="py-2 px-4 font-mono">FORECAST.ETS ke tanggal future hingga 1-12 bulan</td>
+                    <td className="py-2 px-3 text-center font-mono font-semibold bg-[#F8FAFC]">Rp 22.537</td>
+                    <td className="py-2 px-4 text-[#64748B]">Baseline harga normal ETS untuk horizon yang dipilih.</td>
                   </tr>
-                  <tr className="bg-[#FEF3F2] hover:bg-[#FECDCA]">
-                    <td className="py-3 px-4 font-black text-[#B42318]">ALPS Future</td>
-                    <td className="py-3 px-4 font-mono font-extrabold text-[#B42318]">(Harga Simulasi - Expected Future) / Residual SD terakhir</td>
-                    <td className="py-3 px-3 text-center font-mono font-black text-[#B42318] bg-[#FECDCA] text-sm">1,438</td>
-                    <td className="py-3 px-4 font-bold text-[#B42318]">Sinyal risiko prospektif jika shock harga terjadi.</td>
+                  <tr className="bg-rose-50/70">
+                    <td className="py-2.5 px-4 font-extrabold text-rose-700">ALPS Future</td>
+                    <td className="py-2.5 px-4 font-mono font-bold text-rose-700">(Harga Simulasi - Expected Future) / Residual SD terakhir</td>
+                    <td className="py-2.5 px-3 text-center font-mono font-extrabold text-rose-700 bg-rose-100/70">1,438</td>
+                    <td className="py-2.5 px-4 font-semibold text-rose-700">Sinyal risiko prospektif jika shock harga terjadi.</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            {/* Dual Database Architecture Info */}
-            <div className="p-4 bg-[#FFFAEB] border border-[#FEDF89] rounded-xl text-xs text-[#344054] space-y-2 mt-4">
-              <div className="font-bold text-[#B54708] flex items-center gap-1.5">
-                <Info className="w-4 h-4 text-[#F79009]" />
-                Arsitektur Sumber Data: Dual Database
-              </div>
-              <p className="leading-relaxed">
-                Tab EWS menggunakan <strong>Database 2 (Dataset EWS)</strong> yang <strong>terpisah dan independen</strong> dari Database 1 (Arus Komoditas di Tab 1–6). Data EWS memuat % perubahan harga per komoditas pada 3 level pelaku (PB, PE, PROD), status ALPS, serta indeks tekanan harga saat ini dan proyeksi. Filter di Tab EWS <strong>tidak terhubung</strong> dengan filter global dashboard.
-              </p>
-            </div>
-
-            {/* Data Structure */}
-            <div className="p-4 bg-[#F2F7FD] border border-[#B3D4F2] rounded-xl text-xs text-[#344054] space-y-2">
-              <div className="font-bold text-[#0D3E77]">Struktur Data EWS per Komoditas</div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-                <div className="bg-white p-2 rounded-lg border border-[#E4E7EC]">
-                  <div className="font-bold text-[#0D3E77]">Heatmap_PB</div>
-                  <div className="text-[#667085]">% perubahan harga Pedagang Besar</div>
-                </div>
-                <div className="bg-white p-2 rounded-lg border border-[#E4E7EC]">
-                  <div className="font-bold text-[#0D3E77]">Heatmap_PE</div>
-                  <div className="text-[#667085]">% perubahan harga Pedagang Eceran</div>
-                </div>
-                <div className="bg-white p-2 rounded-lg border border-[#E4E7EC]">
-                  <div className="font-bold text-[#EA580C]">Heatmap_PROD</div>
-                  <div className="text-[#667085]">% perubahan harga Produsen</div>
-                </div>
-                <div className="bg-white p-2 rounded-lg border border-[#E4E7EC]">
-                  <div className="font-bold text-[#101828]">ALPS Status</div>
-                  <div className="text-[#667085]">NORMAL / WATCH / WARNING / CRITICAL</div>
-                </div>
-                <div className="bg-white p-2 rounded-lg border border-[#E4E7EC]">
-                  <div className="font-bold text-[#101828]">Current Pressure</div>
-                  <div className="text-[#667085]">Tekanan harga saat ini (−0,5 s.d. +0,5)</div>
-                </div>
-                <div className="bg-white p-2 rounded-lg border border-[#E4E7EC]">
-                  <div className="font-bold text-[#101828]">Forecast Pressure</div>
-                  <div className="text-[#667085]">Proyeksi tekanan harga ke depan</div>
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs text-[#667085]">
-              Status ALPS ditentukan berdasarkan <strong>% perubahan harga</strong> yang tercatat dalam Dataset EWS pada 3 level pelaku.
-            </p>
-
-            {/* ALPS Thresholds — Actual from ewsCalculations.js */}
+            {/* ALPS Thresholds */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <div className="p-3.5 bg-[#F0FDF4] border border-[#ABEFC6] rounded-2xl space-y-2">
+              <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#12B76A]">NORMAL</span>
-                  <span className="w-3 h-3 rounded-full bg-[#12B76A]" />
+                  <span className="font-bold text-xs text-emerald-700">NORMAL</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 </div>
-                <p className="text-[11px] text-[#344054] leading-relaxed">
-                  Perubahan harga<br /><strong>&le; 10%</strong> pada pelaku terpilih
+                <p className="text-[11px] text-[#334155] leading-relaxed">
+                  Perubahan harga <strong>&le; 10%</strong> pada pelaku terpilih
                 </p>
               </div>
 
-              <div className="p-3.5 bg-[#FFFAEB] border border-[#FEDF89] rounded-2xl space-y-2">
+              <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#B54708]">WATCH (Waspada)</span>
-                  <span className="w-3 h-3 rounded-full bg-[#F59E0B]" />
+                  <span className="font-bold text-xs text-amber-800">WATCH (Waspada)</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                 </div>
-                <p className="text-[11px] text-[#344054] leading-relaxed">
-                  Perubahan harga<br /><strong>&gt; 10% s.d. 20%</strong>
+                <p className="text-[11px] text-[#334155] leading-relaxed">
+                  Perubahan harga <strong>&gt; 10% s.d. 20%</strong>
                 </p>
               </div>
 
-              <div className="p-3.5 bg-[#FFF6ED] border border-[#F9DBAF] rounded-2xl space-y-2">
+              <div className="p-3.5 bg-orange-50/70 border border-orange-200 rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#C4320A]">WARNING (Siaga)</span>
-                  <span className="w-3 h-3 rounded-full bg-[#F97316]" />
+                  <span className="font-bold text-xs text-orange-700">WARNING (Siaga)</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
                 </div>
-                <p className="text-[11px] text-[#344054] leading-relaxed">
-                  Perubahan harga<br /><strong>&gt; 20% s.d. 50%</strong>
+                <p className="text-[11px] text-[#334155] leading-relaxed">
+                  Perubahan harga <strong>&gt; 20% s.d. 50%</strong>
                 </p>
               </div>
 
-              <div className="p-3.5 bg-[#FEF3F2] border border-[#FECDCA] rounded-2xl space-y-2">
+              <div className="p-3.5 bg-rose-50/70 border border-rose-200 rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#B42318]">CRITICAL (Awas)</span>
-                  <span className="w-3 h-3 rounded-full bg-[#F04438]" />
+                  <span className="font-bold text-xs text-rose-700">CRITICAL (Awas)</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-600" />
                 </div>
-                <p className="text-[11px] text-[#344054] leading-relaxed">
-                  Perubahan harga<br /><strong>&gt; 50%</strong>
+                <p className="text-[11px] text-[#334155] leading-relaxed">
+                  Perubahan harga <strong>&gt; 50%</strong>
                 </p>
               </div>
             </div>
 
             {/* Worst-case aggregation & Dynamic recalculation */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="p-4 bg-[#F2F7FD] border border-[#B3D4F2] rounded-xl space-y-1.5">
-                <div className="font-bold text-[#0D3E77]">Mode "All" — Worst-Case Aggregation</div>
-                <p className="text-[#344054] leading-relaxed">
+              <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl space-y-1.5">
+                <div className="font-bold text-[#0F172A]">Mode "All" — Worst-Case Aggregation</div>
+                <p className="text-[#475569] leading-relaxed">
                   Pada mode default (Semua Pelaku), status ALPS <strong>dibaca langsung</strong> dari kolom ALPS di Dataset EWS. Jika tidak tersedia, sistem mengambil <strong>nilai tertinggi (terburuk)</strong> dari Heatmap_PB, Heatmap_PE, dan Heatmap_PROD untuk memastikan risiko tidak terlewat.
                 </p>
               </div>
 
-              <div className="p-4 bg-[#F0FDF4] border border-[#ABEFC6] rounded-xl space-y-1.5">
-                <div className="font-bold text-[#12B76A]">Rekalkulasi Dinamis per Pelaku</div>
-                <p className="text-[#344054] leading-relaxed">
-                  Jika pengguna memilih tipe pelaku tertentu (PB / PE / PROD), status ALPS <strong>dihitung ulang otomatis</strong> hanya berdasarkan nilai heatmap pelaku yang dipilih. Contoh: komoditas WATCH pada mode All bisa berubah menjadi NORMAL pada mode PB jika Heatmap_PB-nya &le; 10%.
+              <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl space-y-1.5">
+                <div className="font-bold text-emerald-700">Rekalkulasi Dinamis per Pelaku</div>
+                <p className="text-[#475569] leading-relaxed">
+                  Jika pengguna memilih tipe pelaku tertentu (PB / PE / PROD), status ALPS <strong>dihitung ulang otomatis</strong> hanya berdasarkan nilai heatmap pelaku yang dipilih.
                 </p>
               </div>
             </div>
@@ -713,16 +649,16 @@ export function Tab8Metadata() {
       {/* SECTION 4: QUALITY CONTROL & AUDIT TRAIL */}
       {activeSection === 'qc' && (
         <div className="space-y-4">
-          <div className="bg-white p-6 rounded-2xl border border-[#E4E7EC] shadow-2xs space-y-4">
-            <h2 className="text-lg font-bold text-[#101828] flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#12B76A]" />
+          <div className="clean-card p-6 space-y-4">
+            <h2 className="text-sm font-bold text-[#101828] uppercase tracking-wider flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
               Protokol Pengendalian Mutu Data (10 Rules of Quality Control)
             </h2>
-            <p className="text-xs text-[#667085]">
-              Standar operasional pengolahan data untuk menjamin integritas, konsistensi, dan keandalan indikator dashboard.
+            <p className="text-[11px] text-[#64748B]">
+              Standar operasional pengolahan data untuk menjamin integritas, konsistensi, dan keandalan indikator dashboard
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               {[
                 { title: '1. Kelengkapan Variabel', desc: 'Seluruh variabel transaksi wajib terisi penuh atau menggunakan kode missing yang sah.' },
                 { title: '2. Validasi Rentang (Range Check)', desc: 'Volume dan harga tidak boleh bernilai negatif; lonjakan ekstrem >50% ditandai otomatis.' },
@@ -735,11 +671,11 @@ export function Tab8Metadata() {
                 { title: '9. Witnessing Acak Lapangan', desc: 'Pengamatan langsung proses wawancara secara acak minimal 1x dalam setahun per kab/kota.' },
                 { title: '10. Audit Trail Koreksi Data', desc: 'Setiap perbaikan data memiliki rekam jejak (tanggal, alasan, dan penanggung jawab).' },
               ].map((rule, idx) => (
-                <div key={idx} className="p-3.5 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] flex items-start gap-3">
-                  <CheckCircle2 className="w-4 h-4 text-[#12B76A] shrink-0 mt-0.5" />
+                <div key={idx} className="p-3.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold text-xs text-[#101828]">{rule.title}</div>
-                    <div className="text-[11px] text-[#667085] leading-relaxed mt-0.5">{rule.desc}</div>
+                    <div className="text-[11px] text-[#64748B] leading-relaxed mt-0.5">{rule.desc}</div>
                   </div>
                 </div>
               ))}
@@ -749,16 +685,15 @@ export function Tab8Metadata() {
       )}
 
       {/* 5. Footer Information / Citation Box */}
-      <div className="bg-[#F2F7FD] border border-[#B3D4F2] p-5 rounded-2xl text-xs text-[#0D3E77] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="clean-card p-5 text-xs text-[#334155] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="font-bold text-sm text-[#0A2E5C]">Sumber & Referensi Resmi Kajian:</div>
-          <div className="text-[#344054] text-[11.5px]">
-            Dokumen Laporan Akhir Kajian Arus Perdagangan 10 Komoditas Strategis D.I. Yogyakarta Tahun 2026.<br />
-            Kerjasama <strong>Kantor Perwakilan Bank Indonesia Daerah Istimewa Yogyakarta</strong> & <strong>PSEKUIN UPN "Veteran" Yogyakarta</strong>.
+          <div className="font-bold text-xs uppercase tracking-wider text-[#0F172A]">Sumber &amp; Referensi Resmi Kajian</div>
+          <div className="text-[#64748B] text-[11.5px]">
+            Dokumen Laporan Akhir Kajian Arus Perdagangan 10 Komoditas Strategis D.I. Yogyakarta Tahun 2026 — Kerjasama <strong className="text-[#0F172A]">KPw Bank Indonesia DIY</strong> &amp; <strong className="text-[#0F172A]">PSEKUIN UPN "Veteran" Yogyakarta</strong>.
           </div>
         </div>
-        <div className="shrink-0 bg-white px-3 py-2 rounded-xl border border-[#D0D5DD] text-[11px] font-mono text-[#475467]">
-          Versi Metadata: v1.0 (2026)
+        <div className="shrink-0 bg-[#F8FAFC] px-3 py-1.5 rounded-full border border-[#E2E8F0] text-[11px] font-mono font-semibold text-[#475569]">
+          Metadata v1.0 · 2026
         </div>
       </div>
 

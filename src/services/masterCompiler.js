@@ -143,6 +143,50 @@ export function compileWorkbook(wb, refs) {
       .filter(n => n.length >= 5)
   );
 
+  // 2B. Profil Responden dari sheet base_profil, profil_pb, profil_produsen, komoditas_utama
+  const rawBaseProfil = XLSX.utils.sheet_to_json(wb.Sheets['base_profil'] || []);
+  const rawProfilPb = XLSX.utils.sheet_to_json(wb.Sheets['profil_pb'] || []);
+  const rawProfilProd = XLSX.utils.sheet_to_json(wb.Sheets['profil_produsen'] || []);
+  const rawKomUtama = XLSX.utils.sheet_to_json(wb.Sheets['komoditas_utama'] || []);
+
+  const respondentProfiles = new Map();
+  const upsertProfile = (r, defaultTipe) => {
+    const id = String(r.id_responden || r.ID_Responden || '').trim();
+    if (!id) return;
+    const rawTipe = String(r.tipe_responden || defaultTipe || 'PB').toLowerCase();
+    const tipeKey = rawTipe.includes('produsen') ? 'produsen' : 'pedagang_besar';
+    const key = `${id}|${tipeKey}`;
+    const prev = respondentProfiles.get(key) || {
+      id_responden: id,
+      tipe_key: tipeKey,
+      tipe_responden: tipeKey === 'produsen' ? 'Produsen' : 'Pedagang Besar',
+      nama_usaha: '',
+      nama_narasumber: '',
+      kab_kota: '',
+      komoditas_utama: '',
+      komoditas_set: new Set(),
+      periods_set: new Set(),
+      total_vol_masuk: 0,
+      satuan_dasar: 'Ton',
+    };
+    const wil = lookupWilayah(r);
+    const kom = r.komoditas_utama ? lookupKomoditas(r.komoditas_utama) : null;
+    if (r.nama_usaha && String(r.nama_usaha).trim()) prev.nama_usaha = String(r.nama_usaha).trim();
+    if (r.nama_narasumber && String(r.nama_narasumber).trim()) prev.nama_narasumber = String(r.nama_narasumber).trim();
+    if (wil) prev.kab_kota = wil.nama_kab_kota;
+    if (kom) {
+      prev.komoditas_utama = kom.nama_komoditas;
+      prev.komoditas_set.add(kom.nama_komoditas);
+      prev.satuan_dasar = kom.satuan_dasar || 'Ton';
+    }
+    respondentProfiles.set(key, prev);
+  };
+
+  rawBaseProfil.forEach(r => upsertProfile(r));
+  rawProfilPb.forEach(r => upsertProfile(r, 'PB'));
+  rawProfilProd.forEach(r => upsertProfile(r, 'Produsen'));
+  rawKomUtama.forEach(r => upsertProfile(r));
+
   // 3. laporan_ringkasan
   const rawLR = XLSX.utils.sheet_to_json(wb.Sheets['laporan_ringkasan'] || []);
 
@@ -172,6 +216,23 @@ export function compileWorkbook(wb, refs) {
     const normStok = stokAkhir * multiplier;
 
     const tipeResponden = (row.tipe_responden || 'PB').toLowerCase().includes('produsen') ? 'produsen' : 'pedagang_besar';
+    const idResp = String(row.id_responden || `R_${idx + 1}`).trim();
+    const profKey = `${idResp}|${tipeResponden}`;
+    if (!respondentProfiles.has(profKey)) {
+      upsertProfile({ id_responden: idResp, tipe_responden: tipeResponden, kab_kota_responden: wilRef.nama_kab_kota, komoditas_utama: komRef.nama_komoditas });
+    }
+    const prof = respondentProfiles.get(profKey);
+    if (prof) {
+      if (!prof.kab_kota) prof.kab_kota = wilRef.nama_kab_kota;
+      if (!prof.komoditas_utama) prof.komoditas_utama = komRef.nama_komoditas;
+      prof.komoditas_set.add(komRef.nama_komoditas);
+      if (normMasuk > 0 || normKeluar > 0) {
+        prof.periods_set.add(pid);
+        prof.total_vol_masuk += normMasuk;
+        prof.satuan_dasar = komRef.satuan_dasar || 'Ton';
+      }
+    }
+    const resolvedNama = prof?.nama_usaha || row.nama_responden || idResp;
 
     const base = {
       id_periode: pid,
@@ -182,8 +243,8 @@ export function compileWorkbook(wb, refs) {
       id_kab_kota: wilRef.id_kab_kota,
       kab_kota: wilRef.nama_kab_kota,
       tipe_responden: tipeResponden,
-      id_responden: row.id_responden || `R_${idx + 1}`,
-      nama_responden: row.nama_responden || row.id_responden || `Responden ${row.id_responden}`,
+      id_responden: idResp,
+      nama_responden: resolvedNama,
       stok_akhir_ton: isLiquid ? 0 : Number(normStok.toFixed(2)),
       stok_akhir_liter: isLiquid ? Number(normStok.toFixed(2)) : 0,
       susut_ton: 0,
@@ -243,6 +304,9 @@ export function compileWorkbook(wb, refs) {
     const cls = classifyPlace(asal, kecamatan);
     if (cls === 'unknown') bump(report.unknownPlaces, `masuk: ${asal}`);
     const isLuarDiy = cls !== 'diy'; // tak dikenal diperlakukan sebagai luar DIY (dilaporkan di bawah)
+    const tipeResponden = (row.tipe_responden || 'PB').toLowerCase().includes('produsen') ? 'produsen' : 'pedagang_besar';
+    const idResp = String(row.id_responden || '').trim();
+    const prof = respondentProfiles.get(`${idResp}|${tipeResponden}`);
 
     arus_masuk.push({
       id_arus_masuk: `IN-${idx + 1}`,
@@ -252,6 +316,9 @@ export function compileWorkbook(wb, refs) {
       komoditas: komRef.nama_komoditas,
       id_kab_kota: wilRef.id_kab_kota,
       kab_kota: wilRef.nama_kab_kota,
+      id_responden: idResp || undefined,
+      nama_responden: prof?.nama_usaha || idResp || undefined,
+      tipe_responden: tipeResponden,
       daerah_asal: asal,
       volume_ton: isLiquid ? 0 : Number(normVol.toFixed(2)),
       volume_liter: isLiquid ? Number(normVol.toFixed(2)) : 0,
@@ -289,6 +356,9 @@ export function compileWorkbook(wb, refs) {
       bump(report.unknownPlaces, `keluar: ${tujuan}`);
       isKeluarDiy = flag.startsWith('y') ? true : flag.startsWith('t') ? false : true;
     }
+    const tipeResponden = (row.tipe_responden || 'PB').toLowerCase().includes('produsen') ? 'produsen' : 'pedagang_besar';
+    const idResp = String(row.id_responden || '').trim();
+    const prof = respondentProfiles.get(`${idResp}|${tipeResponden}`);
 
     arus_keluar.push({
       id_arus_keluar: `OUT-${idx + 1}`,
@@ -298,16 +368,54 @@ export function compileWorkbook(wb, refs) {
       komoditas: komRef.nama_komoditas,
       id_kab_kota: wilRef.id_kab_kota,
       kab_kota: wilRef.nama_kab_kota,
+      id_responden: idResp || undefined,
+      nama_responden: prof?.nama_usaha || idResp || undefined,
+      tipe_responden: tipeResponden,
       daerah_tujuan: tujuan,
       volume_ton: isLiquid ? 0 : Number(normVol.toFixed(2)),
       volume_liter: isLiquid ? Number(normVol.toFixed(2)) : 0,
+      satuan_dasar: komRef.satuan_dasar,
       jenis_pembeli: String(row.jenis_pembeli || '').trim() || (isKeluarDiy ? 'Pedagang Luar DIY' : 'Konsumen / Retailer DIY'),
       keluar_diy: isKeluarDiy
     });
   });
 
-  // 6. Respondents (tidak diubah)
-  const respondents = refs.respondents || [];
+  // 6. Respondents — disusun langsung dari profil_pb, profil_produsen, base_profil, komoditas_utama & laporan_ringkasan
+  const compiledRespondents = [];
+  for (const [key, prof] of respondentProfiles.entries()) {
+    const kabName = prof.kab_kota || 'Kab. Sleman';
+    const wilObj = REF_WILAYAH.find(w => w.nama_kab_kota === kabName) || REF_WILAYAH[1];
+    // Deterministic jitter around regency coordinates so respondent pins spread naturally across the regency
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) {
+      hash = key.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const latJitter = (((Math.abs(hash) % 100) / 100) - 0.5) * 0.085;
+    const lngJitter = (((Math.abs(hash >> 4) % 100) / 100) - 0.5) * 0.085;
+    const avgWeeklyVol = prof.periods_set.size > 0
+      ? Number((prof.total_vol_masuk / prof.periods_set.size).toFixed(2))
+      : 0;
+    const komList = [...prof.komoditas_set];
+    const komUtama = prof.komoditas_utama || komList[0] || 'Beras Medium I';
+
+    compiledRespondents.push({
+      uid: `${prof.id_responden}_${prof.tipe_key === 'produsen' ? 'PR' : 'PB'}`,
+      id_responden: prof.id_responden,
+      nama_responden: prof.nama_usaha || prof.nama_narasumber || `${prof.tipe_responden} ${prof.id_responden}`,
+      nama_narasumber: prof.nama_narasumber || '',
+      tipe_responden: prof.tipe_responden,
+      kabupaten: kabName,
+      komoditas_utama: komUtama,
+      komoditas_list: komList.length > 0 ? komList : [komUtama],
+      status: 'Aktif',
+      status_laporan: 'Aktif Melapor',
+      volume_mingguan: `${avgWeeklyVol > 0 ? avgWeeklyVol.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '1.5'} ${prof.satuan_dasar}`,
+      latitude: Number(((wilObj?.latitude || -7.797) + latJitter).toFixed(5)),
+      longitude: Number(((wilObj?.longitude || 110.37) + lngJitter).toFixed(5)),
+      alamat: `${kabName}, D.I. Yogyakarta`,
+    });
+  }
+  const respondents = compiledRespondents.length > 0 ? compiledRespondents : (refs.respondents || []);
 
   const finalDataset = {
     REF_WILAYAH,

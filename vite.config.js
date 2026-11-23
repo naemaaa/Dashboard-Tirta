@@ -136,6 +136,11 @@ function aiAdvisorPlugin() {
             }
 
             const GROQ_KEYS = getGroqKeys();
+            if (GROQ_KEYS.length === 0) {
+              res.setHeader('Content-Type', 'application/json');
+              res.statusCode = 200;
+              return res.end(JSON.stringify({ fallback: true, reason: 'local_smart_synthesis' }));
+            }
             const GROQ_MODELS = [
               'llama-3.3-70b-versatile',
               'llama-3.1-8b-instant',
@@ -229,11 +234,13 @@ Berikan output JSON kebijakan sekarang:`;
               }
             }
 
-            res.statusCode = 500;
-            return res.end(JSON.stringify({ error: 'Groq failed' }));
+            res.setHeader('Content-Type', 'application/json');
+            res.statusCode = 200;
+            return res.end(JSON.stringify({ fallback: true, reason: 'groq_unavailable' }));
           } catch (err) {
-            res.statusCode = 500;
-            return res.end(JSON.stringify({ error: err.message }));
+            res.setHeader('Content-Type', 'application/json');
+            res.statusCode = 200;
+            return res.end(JSON.stringify({ fallback: true, error: err.message }));
           }
         }
         next();

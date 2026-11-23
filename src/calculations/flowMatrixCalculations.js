@@ -23,16 +23,20 @@ import {
   matchKlasterUnified
 } from './coreCalculations.js';
 
-// matchPeriode tetap lokal karena hanya digunakan di modul ini
+// matchPeriode mendukung single string maupun string[] (multi-periode)
 const matchPeriode = (rowPeriode, targetPeriode) => {
   if (!targetPeriode || targetPeriode === 'Semua' || targetPeriode === 'All') return true;
+  if (Array.isArray(targetPeriode)) {
+    return targetPeriode.length === 0 || targetPeriode.includes(rowPeriode);
+  }
   return rowPeriode === targetPeriode;
 };
 
 /**
  * 1. Matriks Neraca Arus per Komoditas x Wilayah (Tab 1 Panel B)
  */
-export function calculateMatrixNeracaTab1(rawRingkasan = [], selectedPeriode, selectedKlaster = 'semua') {
+export function calculateMatrixNeracaTab1(rawRingkasan = [], selectedPeriode, selectedKlaster = 'semua', jumlahPeriode = 1) {
+  const div = jumlahPeriode > 1 ? jumlahPeriode : 1;
   return REF_KOMODITAS.map(kom => {
     const row = {
       id_komoditas: kom.id_komoditas,
@@ -57,13 +61,13 @@ export function calculateMatrixNeracaTab1(rawRingkasan = [], selectedPeriode, se
 
       const vIn = matches
         .filter(r => r.jenis_aliran === 'vol_masuk_ton')
-        .reduce((sum, r) => sum + getRowVolume(r), 0);
+        .reduce((sum, r) => sum + getRowVolume(r), 0) / div;
 
       const vOut = matches
         .filter(r => r.jenis_aliran === 'vol_keluar_ton')
-        .reduce((sum, r) => sum + getRowVolume(r), 0);
+        .reduce((sum, r) => sum + getRowVolume(r), 0) / div;
 
-      const susut = calculateTotalSusut(matches);
+      const susut = calculateTotalSusut(matches) / div;
       const net = vIn - vOut - susut; // Selisih = Masuk − Keluar − Susut (sama dengan KPI)
       totalSusut += susut;
       row.wilayah[wil.nama_kab_kota] = Number(net.toFixed(2));
@@ -79,7 +83,8 @@ export function calculateMatrixNeracaTab1(rawRingkasan = [], selectedPeriode, se
 /**
  * 2. Butterfly Mirrored Chart Data (Tab 1 Panel G & Tab 2 Panel C)
  */
-export function calculateButterflyData(rawRingkasan = [], selectedPeriode, selectedWilayah = 'Semua Wilayah DIY', selectedKlaster = 'semua') {
+export function calculateButterflyData(rawRingkasan = [], selectedPeriode, selectedWilayah = 'Semua Wilayah DIY', selectedKlaster = 'semua', jumlahPeriode = 1) {
+  const div = jumlahPeriode > 1 ? jumlahPeriode : 1;
   return REF_KOMODITAS.map(kom => {
     const matches = rawRingkasan.filter(r =>
       !r.is_deleted &&
@@ -91,13 +96,13 @@ export function calculateButterflyData(rawRingkasan = [], selectedPeriode, selec
 
     const vIn = matches
       .filter(r => r.jenis_aliran === 'vol_masuk_ton')
-      .reduce((sum, r) => sum + getRowVolume(r), 0);
+      .reduce((sum, r) => sum + getRowVolume(r), 0) / div;
 
     const vOut = matches
       .filter(r => r.jenis_aliran === 'vol_keluar_ton')
-      .reduce((sum, r) => sum + getRowVolume(r), 0);
+      .reduce((sum, r) => sum + getRowVolume(r), 0) / div;
 
-    const net = vIn - vOut - calculateTotalSusut(matches); // sama dengan KPI
+    const net = vIn - vOut - (calculateTotalSusut(matches) / div); // sama dengan KPI
 
     return {
       id_komoditas: kom.id_komoditas,
@@ -115,7 +120,8 @@ export function calculateButterflyData(rawRingkasan = [], selectedPeriode, selec
 /**
  * 3. Grouped Rantai Pasok Matrix (Tab 2 Panel B)
  */
-export function calculateTab2GroupedMatrix(rawRingkasan = [], selectedPeriode, tab2Responden = 'Semua') {
+export function calculateTab2GroupedMatrix(rawRingkasan = [], selectedPeriode, tab2Responden = 'Semua', jumlahPeriode = 1) {
+  const div = jumlahPeriode > 1 ? jumlahPeriode : 1;
   return REF_KOMODITAS.map(kom => {
     const row = {
       komoditas: kom.nama_singkat || kom.nama_komoditas.replace(' (Ton)', ''),
@@ -139,9 +145,9 @@ export function calculateTab2GroupedMatrix(rawRingkasan = [], selectedPeriode, t
          (tab2Responden === 'Produsen' && r.tipe_responden === 'produsen'))
       );
 
-      const vIn  = matches.filter(r => r.jenis_aliran === 'vol_masuk_ton').reduce((s, r) => s + getRowVolume(r), 0);
-      const vOut = matches.filter(r => r.jenis_aliran === 'vol_keluar_ton').reduce((s, r) => s + getRowVolume(r), 0);
-      const susut = calculateTotalSusut(matches);
+      const vIn  = matches.filter(r => r.jenis_aliran === 'vol_masuk_ton').reduce((s, r) => s + getRowVolume(r), 0) / div;
+      const vOut = matches.filter(r => r.jenis_aliran === 'vol_keluar_ton').reduce((s, r) => s + getRowVolume(r), 0) / div;
+      const susut = calculateTotalSusut(matches) / div;
       const selisih = vIn - vOut - susut; // sama dengan KPI
       row.totalSusut += susut;
 
@@ -165,7 +171,8 @@ export function calculateTab2GroupedMatrix(rawRingkasan = [], selectedPeriode, t
 /**
  * 4. Dekomposisi Selisih per Wilayah untuk Komoditas Terpilih (Tab 2 Panel E)
  */
-export function calculateTab2Decomposition(rawRingkasan = [], selectedPeriode, targetKomoditas) {
+export function calculateTab2Decomposition(rawRingkasan = [], selectedPeriode, targetKomoditas, jumlahPeriode = 1) {
+  const div = jumlahPeriode > 1 ? jumlahPeriode : 1;
   return REF_WILAYAH.map(wil => {
     const matches = rawRingkasan.filter(r =>
       !r.is_deleted &&
@@ -174,9 +181,9 @@ export function calculateTab2Decomposition(rawRingkasan = [], selectedPeriode, t
       matchWilayahUnified(r.kab_kota, wil.nama_kab_kota)
     );
 
-    const vIn  = matches.filter(r => r.jenis_aliran === 'vol_masuk_ton').reduce((s, r) => s + getRowVolume(r), 0);
-    const vOut = matches.filter(r => r.jenis_aliran === 'vol_keluar_ton').reduce((s, r) => s + getRowVolume(r), 0);
-    const net = vIn - vOut - calculateTotalSusut(matches); // sama dengan KPI
+    const vIn  = matches.filter(r => r.jenis_aliran === 'vol_masuk_ton').reduce((s, r) => s + getRowVolume(r), 0) / div;
+    const vOut = matches.filter(r => r.jenis_aliran === 'vol_keluar_ton').reduce((s, r) => s + getRowVolume(r), 0) / div;
+    const net = vIn - vOut - (calculateTotalSusut(matches) / div); // sama dengan KPI
 
     return {
       wilayah: wil.label || wil.nama_kab_kota.replace(/^(kab\.|kota)\s*/i, ''),
@@ -202,9 +209,12 @@ export function calculateGeospatialFlows(
   selectedPeriode,
   selectedKomoditas,
   selectedWilayah = 'Semua',
-  flowMode = 'all' // 'all', 'inflow', 'outflow'
+  flowMode = 'all', // 'all', 'inflow', 'outflow'
+  selectedKlaster = 'semua',
+  jumlahPeriode = 1
 ) {
   const routesMap = new Map();
+  const div = jumlahPeriode > 1 ? jumlahPeriode : 1;
 
   const matchPeriodeLocal = (p) => {
     if (!selectedPeriode || selectedPeriode === 'Semua' || selectedPeriode === 'All') return true;
@@ -224,15 +234,24 @@ export function calculateGeospatialFlows(
     return matchWilayahUnified(w, selectedWilayah);
   };
 
+  const getFlowRowVolume = (row) => {
+    if (!row) return 0;
+    if (row.satuan_dasar === 'Liter' || Number(row.volume_liter) > 0) {
+      return Number(row.volume_liter) || 0;
+    }
+    return Number(row.volume_ton) || Number(row.Value) || 0;
+  };
+
   // 1. Process Arus Masuk (From: daerah_asal -> To: kab_kota DIY)
   if (flowMode === 'all' || flowMode === 'inflow') {
     arusMasuk.forEach(row => {
       if (!matchPeriodeLocal(row.id_periode) || !matchKomLocal(row.komoditas || row.id_komoditas)) return;
       if (selectedWilayah !== 'Semua' && selectedWilayah !== 'Semua Wilayah DIY' && !matchWilLocal(row.kab_kota)) return;
+      if (!matchKlasterUnified(row.tipe_responden, selectedKlaster)) return;
 
       const fromName = row.daerah_asal || 'Luar DIY Lainnya';
       const toName = row.kab_kota || 'Kab. Sleman';
-      const vol = getRowVolume(row);
+      const vol = getFlowRowVolume(row) / div;
       if (vol <= 0) return;
 
       const fromNode = findGeoNode(fromName);
@@ -264,10 +283,11 @@ export function calculateGeospatialFlows(
     arusKeluar.forEach(row => {
       if (!matchPeriodeLocal(row.id_periode) || !matchKomLocal(row.komoditas || row.id_komoditas)) return;
       if (selectedWilayah !== 'Semua' && selectedWilayah !== 'Semua Wilayah DIY' && !matchWilLocal(row.kab_kota)) return;
+      if (!matchKlasterUnified(row.tipe_responden, selectedKlaster)) return;
 
       const fromName = row.kab_kota || 'Kab. Sleman';
       const toName = row.daerah_tujuan || 'Lainnya (DIY)';
-      const vol = getRowVolume(row);
+      const vol = getFlowRowVolume(row) / div;
       if (vol <= 0) return;
 
       const fromNode = findGeoNode(fromName);
@@ -365,26 +385,38 @@ export function calculateGeospatialFlows(
  * 6. Respondent Pinpoint Location Aggregator (Tab 2 Pinpoint Map)
  */
 export function calculateRespondentLocations(respondents = [], targetKomoditas, targetKabupaten, tipeResponden = 'Semua') {
-  return respondents.filter((r, idx) => {
+  return respondents.filter((r) => {
     const kabName = r.kabupaten || r.kab || '';
     if (targetKabupaten && targetKabupaten !== 'Semua' && targetKabupaten !== 'Semua Wilayah DIY') {
       const matchKab = matchWilayahUnified(kabName, targetKabupaten);
       if (!matchKab) return false;
     }
+    if (targetKomoditas && targetKomoditas !== 'Semua' && targetKomoditas !== 'Semua Komoditas' && targetKomoditas !== 'All') {
+      const list = Array.isArray(r.komoditas_list) && r.komoditas_list.length > 0
+        ? r.komoditas_list
+        : [r.komoditas_utama].filter(Boolean);
+      if (list.length > 0 && !list.some(k => matchKomoditasUnified(k, targetKomoditas))) {
+        return false;
+      }
+    }
     const tipe = (r.tipe_responden || r.tipe || '').toLowerCase();
-    if (tipeResponden === 'Pedagang Besar' && !tipe.includes('pedagang') && !tipe.includes('pb')) return false;
-    if (tipeResponden === 'Produsen' && !tipe.includes('produsen') && !tipe.includes('gapoktan')) return false;
+    if ((tipeResponden === 'Pedagang Besar' || tipeResponden === 'pedagang_besar') && !tipe.includes('pedagang') && !tipe.includes('pb')) return false;
+    if ((tipeResponden === 'Produsen' || tipeResponden === 'produsen') && !tipe.includes('produsen') && !tipe.includes('gapoktan')) return false;
     return true;
   }).map((r, idx) => {
     const kabName = r.kabupaten || r.kab || 'Kab. Sleman';
     const defaultLat = kabName.includes('Bantul') ? -7.8850 : kabName.includes('Kota') ? -7.7980 : kabName.includes('Kulon') ? -7.8500 : kabName.includes('Gunung') ? -7.9600 : -7.7120;
     const defaultLng = kabName.includes('Bantul') ? 110.3400 : kabName.includes('Kota') ? 110.3650 : kabName.includes('Kulon') ? 110.1600 : kabName.includes('Gunung') ? 110.6100 : 110.3600;
+    const tipeLabel = r.tipe_responden || (r.tipe === 'pedagang_besar' ? 'Pedagang Besar' : 'Produsen');
+    const idResp = r.id_responden || r.id || `R_${idx + 1}`;
+    const uid = r.uid || `${idResp}_${String(tipeLabel).toLowerCase().includes('produsen') ? 'PR' : 'PB'}`;
     
     return {
       ...r,
-      id_responden: r.id_responden || r.id || `R_${idx + 1}`,
+      uid,
+      id_responden: idResp,
       nama_responden: r.nama_responden || r.nama || `Responden #${idx + 1}`,
-      tipe_responden: r.tipe_responden || (r.tipe === 'pedagang_besar' ? 'Pedagang Besar' : 'Produsen'),
+      tipe_responden: tipeLabel,
       kabupaten: kabName,
       lat: Number(r.latitude || r.lat || defaultLat),
       lng: Number(r.longitude || r.lng || defaultLng),

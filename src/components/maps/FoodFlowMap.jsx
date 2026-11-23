@@ -67,6 +67,8 @@ export function FoodFlowMap({
   selectedPeriode,
   selectedKomoditas,
   selectedWilayah,
+  selectedKlaster = 'semua',
+  jumlahPeriode = 1,
   onSelectWilayah
 }) {
   const { isRespondentUnlocked } = useDashboardStore();
@@ -100,19 +102,22 @@ export function FoodFlowMap({
       selectedPeriode,
       selectedKomoditas,
       selectedNodeName || selectedWilayah,
-      flowDirection
+      flowDirection,
+      selectedKlaster,
+      jumlahPeriode
     );
-  }, [rawArusMasuk, rawArusKeluar, selectedPeriode, selectedKomoditas, selectedNodeName, selectedWilayah, flowDirection]);
+  }, [rawArusMasuk, rawArusKeluar, selectedPeriode, selectedKomoditas, selectedNodeName, selectedWilayah, flowDirection, selectedKlaster, jumlahPeriode]);
 
   // Calculate Pinpoint Respondents
   const respondentLocations = useMemo(() => {
+    const activeRespType = respondentFilter !== 'Semua' ? respondentFilter : selectedKlaster;
     return calculateRespondentLocations(
       rawRespondents,
       selectedKomoditas,
       selectedNodeName || selectedWilayah,
-      respondentFilter
+      activeRespType
     );
-  }, [rawRespondents, selectedKomoditas, selectedNodeName, selectedWilayah, respondentFilter]);
+  }, [rawRespondents, selectedKomoditas, selectedNodeName, selectedWilayah, respondentFilter, selectedKlaster]);
 
   // 1. Initialize Leaflet Map Instance
   useEffect(() => {
@@ -335,8 +340,9 @@ export function FoodFlowMap({
     } else {
       // 2C. Render Respondent Pinpoint Markers
       respondentLocations.forEach((resp, idx) => {
+        const respKey = resp.uid || resp.id_responden;
         const isPB = (resp.tipe_responden || '').toLowerCase().includes('pedagang');
-        const isSelected = selectedRespondent?.id_responden === resp.id_responden;
+        const isSelected = (selectedRespondent?.uid || selectedRespondent?.id_responden) === respKey;
         const displayName = isRespondentUnlocked ? resp.nama_responden : `Responden #${idx + 1}`;
         const displayAddress = isRespondentUnlocked ? resp.alamat : `${resp.kabupaten} (Alamat Tersandi)`;
 
@@ -367,7 +373,7 @@ export function FoodFlowMap({
         });
 
         const marker = L.marker([resp.lat, resp.lng], { icon: customIcon }).addTo(respGroup);
-        markersRef.current.set(resp.id_responden, marker);
+        markersRef.current.set(respKey, marker);
 
         const respPopup = `
           <div style="font-family: system-ui, sans-serif; font-size: 12px; min-width: 210px; padding: 2px;">
@@ -414,7 +420,7 @@ export function FoodFlowMap({
       });
 
       // Open marker popup if exists
-      const marker = markersRef.current.get(resp.id_responden);
+      const marker = markersRef.current.get(resp.uid || resp.id_responden);
       if (marker) {
         setTimeout(() => marker.openPopup(), 400);
       }
@@ -672,14 +678,15 @@ export function FoodFlowMap({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {respondentLocations.map((resp, idx) => {
+              const respKey = resp.uid || resp.id_responden;
               const isPB = (resp.tipe_responden || '').toLowerCase().includes('pedagang');
-              const isSelected = selectedRespondent?.id_responden === resp.id_responden;
+              const isSelected = (selectedRespondent?.uid || selectedRespondent?.id_responden) === respKey;
               const displayName = isRespondentUnlocked ? resp.nama_responden : `Responden #${idx + 1}`;
               const displayAddress = isRespondentUnlocked ? resp.alamat : `${resp.kabupaten} (Alamat Tersandi)`;
 
               return (
                 <div
-                  key={resp.id_responden}
+                  key={respKey}
                   onClick={() => handleSelectRespondent(resp, true)}
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected

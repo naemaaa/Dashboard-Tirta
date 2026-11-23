@@ -100,9 +100,10 @@ export class ExcelService {
   static async fetchMasterDatabase(forceSync = false) {
     const timestamp = Date.now();
 
-    // Bersihkan cache v9 lama (struktur data sebelum CACHE_KEY v10)
+    // Bersihkan cache v9/v10 lama (struktur data sebelum CACHE_KEY v11)
     try {
       localStorage.removeItem('dashboard_komoditas_diy_data_v9');
+      localStorage.removeItem('dashboard_komoditas_diy_data_v10');
     } catch (e) {}
 
     // 1. Try Live Serverless API Proxy for OneDrive
@@ -230,7 +231,7 @@ export class ExcelService {
    */
   static clearCache() {
     try {
-      ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'].forEach(v => {
+      ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10'].forEach(v => {
         localStorage.removeItem(`dashboard_komoditas_diy_data_${v}`);
       });
       localStorage.removeItem(CACHE_KEY);

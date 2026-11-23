@@ -137,6 +137,6 @@ Berikan sintesis kebijakan JSON sekarang:`;
     }
   }
 
-  // If Groq fails, return 500 so frontend falls back to parametric engine
-  return res.status(500).json({ error: 'Groq API call failed' });
+  // If Groq is not configured or fails, return 200 with fallback flag so frontend uses parametric Smart Synthesis cleanly
+  return res.status(200).json({ fallback: true, reason: 'local_smart_synthesis' });
 }

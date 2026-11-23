@@ -150,6 +150,7 @@ export function calculateEwsMetrics(ewsData = null, selectedKomoditas = 'Semua',
 
     const current_pressure = Number(findVal(['current_pressure', 'current pressure', 'current price pressure'])) || Number(item.current_pressure) || (heatmap_pb / 200);
     const forecast_pressure = Number(findVal(['forecast_pressure', 'forecast pressure'])) || Number(item.forecast_pressure) || (heatmap_pe / 200);
+    const alps_score = Number(item.alps_score ?? findVal(['alps_score', 'alps score'])) || 0;
 
     return {
       id: item.id || `EWS_${idx + 1}`,
@@ -158,16 +159,20 @@ export function calculateEwsMetrics(ewsData = null, selectedKomoditas = 'Semua',
       heatmap_pe,
       heatmap_prod,
       alps,
+      alps_score,
       current_pressure,
       forecast_pressure
     };
   });
 
+  const allCommodities = normalizedHeatmap.map(h => h.komoditas).filter(Boolean);
+
   // Filter and adjust heatmap by selected commodity and respondent type (PB, PE, PROD)
   const filteredHeatmap = normalizedHeatmap
     .filter(item => {
       if (!selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'All') return true;
-      return item.komoditas.toLowerCase().includes(selectedKomoditas.toLowerCase());
+      return item.komoditas.toLowerCase() === selectedKomoditas.toLowerCase() ||
+        item.komoditas.toLowerCase().includes(selectedKomoditas.toLowerCase());
     })
     .map(item => {
       let targetVal = Math.max(item.heatmap_pb, item.heatmap_pe, item.heatmap_prod);
@@ -190,14 +195,6 @@ export function calculateEwsMetrics(ewsData = null, selectedKomoditas = 'Semua',
         current_pressure: selectedPelaku && selectedPelaku !== 'All' ? (targetVal / 200) : item.current_pressure
       };
     });
-
-  // Filter timeSeriesData by selectedPelaku if specified
-  const filteredTimeSeries = defaultData.timeSeries.map(pt => {
-    return {
-      ...pt,
-      // Keep raw values for tooltip, but allow UI component to highlight active line
-    };
-  });
 
   // IHK / Strategic Commodity weights for DIY Province status (BPS CPI weights approximation)
   const ihkWeights = {
@@ -247,11 +244,39 @@ export function calculateEwsMetrics(ewsData = null, selectedKomoditas = 'Semua',
   else if (avgWeightedScore >= 0.5) overallStatus = 'WATCH';
   else overallStatus = 'NORMAL';
 
-  // Most Critical Commodity based on active filter
+  // Most Critical Commodity based on active filter (prioritize ALPS status severity, then alps_score, then activePressure)
   const criticalItem = filteredHeatmap
     .slice()
-    .sort((a, b) => (b.activePressure || b.heatmap_pb || 0) - (a.activePressure || a.heatmap_pb || 0))[0];
-  const mostCriticalName = criticalItem ? criticalItem.komoditas : 'Daging Sapi Kualitas 1';
+    .sort((a, b) => {
+      const rankDiff = getStatusScore(b.alps) - getStatusScore(a.alps);
+      if (rankDiff !== 0) return rankDiff;
+      const scoreDiff = (b.alps_score || 0) - (a.alps_score || 0);
+      if (Math.abs(scoreDiff) > 0.01) return scoreDiff;
+      return (b.activePressure || b.heatmap_pb || 0) - (a.activePressure || a.heatmap_pb || 0);
+    })[0];
+  const mostCriticalName = criticalItem ? criticalItem.komoditas : (dataset.defaultKomoditas || 'Gula Pasir Lokal');
+
+  // Dynamic Time Series & Forecast for selected commodity (or mostCriticalName when 'All')
+  const activeKomForChart = (selectedKomoditas && selectedKomoditas !== 'Semua' && selectedKomoditas !== 'All')
+    ? (filteredHeatmap[0]?.komoditas || selectedKomoditas)
+    : mostCriticalName;
+
+  const komTimeSeries = dataset.timeSeriesByKomoditas?.[activeKomForChart];
+  const resolvedTimeSeries = (Array.isArray(komTimeSeries) && komTimeSeries.length > 0)
+    ? komTimeSeries
+    : (dataset.timeSeries && dataset.timeSeries.length > 0)
+      ? dataset.timeSeries
+      : defaultData.timeSeries;
+
+  const komForecastRaw = dataset.forecastByKomoditas?.[activeKomForChart];
+  const komForecast = Array.isArray(komForecastRaw)
+    ? komForecastRaw
+    : (selectedPelaku === 'PB' ? komForecastRaw?.PB : komForecastRaw?.PE);
+  const resolvedForecast = (Array.isArray(komForecast) && komForecast.length > 0)
+    ? komForecast
+    : (dataset.forecast && dataset.forecast.length > 0)
+      ? dataset.forecast
+      : defaultData.forecast;
 
   return {
     normalCount,
@@ -261,8 +286,9 @@ export function calculateEwsMetrics(ewsData = null, selectedKomoditas = 'Semua',
     overallStatus,
     weightedRiskScore: Number(avgWeightedScore.toFixed(2)),
     mostCriticalName,
+    allCommodities,
     heatmapData: filteredHeatmap,
-    timeSeriesData: (dataset.timeSeries && dataset.timeSeries.length > 0) ? dataset.timeSeries : defaultData.timeSeries,
-    forecastData: (dataset.forecast && dataset.forecast.length > 0) ? dataset.forecast : defaultData.forecast,
+    timeSeriesData: resolvedTimeSeries,
+    forecastData: resolvedForecast,
   };
 }

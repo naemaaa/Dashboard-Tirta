@@ -58,7 +58,7 @@ export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.0.0';
 // ─────────────────────────────────────────────────────────────────────────────
 // RUNTIME CONSTANTS (tidak sensitif — boleh di-commit)
 // ─────────────────────────────────────────────────────────────────────────────
-export const CACHE_KEY          = 'dashboard_komoditas_diy_data_v10';
+export const CACHE_KEY          = 'dashboard_komoditas_diy_data_v11';
 export const EWS_ALPS_CACHE_KEY = 'dashboard_komoditas_diy_ews_alps_v1';
 export const EWS_CACHE_KEY      = 'dashboard_komoditas_diy_ews_v2';
 export const FETCH_TIMEOUT_MS   = 15000;       // 15 detik timeout fetch

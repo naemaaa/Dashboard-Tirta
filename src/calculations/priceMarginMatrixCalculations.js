@@ -18,12 +18,20 @@ import {
   matchKlasterUnified
 } from './coreCalculations.js';
 
+const matchPeriodePrice = (rowPeriode, selectedPeriode) => {
+  if (!selectedPeriode || selectedPeriode === 'Semua' || selectedPeriode === 'All') return true;
+  if (Array.isArray(selectedPeriode)) {
+    return selectedPeriode.length === 0 || selectedPeriode.includes(rowPeriode);
+  }
+  return rowPeriode === selectedPeriode;
+};
+
 /**
  * 1. Matriks Harga & Marjin per Komoditas x Wilayah (Tab 3 Panel B)
  * Menghitung Harga Beli, Harga Jual, Marjin (Rp), dan Marjin (%) per wilayah & rata-rata agregat DIY
  * 
  * VWAP: avgBeliAll & avgJualAll dihitung dari SELURUH baris transaksi DIY terfilter (VWAP),
- * dengan filter periode, wilayah, dan klaster.
+ * dengan filter periode (single/multi), wilayah, dan klaster.
  */
 export function calculateTab3PriceMatrix(rawRingkasan = [], selectedPeriode, selectedWilayah, selectedKlaster) {
   return REF_KOMODITAS.map(kom => {
@@ -44,7 +52,7 @@ export function calculateTab3PriceMatrix(rawRingkasan = [], selectedPeriode, sel
       const matches = rawRingkasan.filter(r => {
         const vol = (kom.satuan_dasar === 'Liter' ? Number(r.volume_liter) : Number(r.volume_ton)) || 0;
         return !r.is_deleted &&
-          (!selectedPeriode || selectedPeriode === 'Semua' || selectedPeriode === 'All' || r.id_periode === selectedPeriode) &&
+          matchPeriodePrice(r.id_periode, selectedPeriode) &&
           (r.komoditas === kom.nama_komoditas || r.id_komoditas === kom.id_komoditas || matchKomoditasUnified(r.komoditas, kom.nama_komoditas)) &&
           r.kab_kota === wil.nama_kab_kota &&
           matchKlasterUnified(r.tipe_responden, selectedKlaster) &&
@@ -90,7 +98,7 @@ export function calculateTab3PriceMatrix(rawRingkasan = [], selectedPeriode, sel
     const allDIYRows = rawRingkasan.filter(r => {
       const vol = (kom.satuan_dasar === 'Liter' ? Number(r.volume_liter) : Number(r.volume_ton)) || 0;
       return !r.is_deleted &&
-        (!selectedPeriode || selectedPeriode === 'Semua' || selectedPeriode === 'All' || r.id_periode === selectedPeriode) &&
+        matchPeriodePrice(r.id_periode, selectedPeriode) &&
         (r.komoditas === kom.nama_komoditas || r.id_komoditas === kom.id_komoditas || matchKomoditasUnified(r.komoditas, kom.nama_komoditas)) &&
         matchWilayahUnified(r.kab_kota, selectedWilayah) &&
         matchKlasterUnified(r.tipe_responden, selectedKlaster) &&
@@ -185,8 +193,8 @@ export function calculateTab3RegionPrices(rawRingkasan = [], selectedPeriode, se
     const matches = rawRingkasan.filter(r => {
       const vol = (r.satuan_dasar === 'Liter' ? Number(r.volume_liter) : Number(r.volume_ton)) || 0;
       return !r.is_deleted &&
-        (!selectedPeriode || selectedPeriode === 'Semua' || selectedPeriode === 'All' || r.id_periode === selectedPeriode) &&
-        (!selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'All' || r.komoditas === selectedKomoditas) &&
+        matchPeriodePrice(r.id_periode, selectedPeriode) &&
+        (!selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'All' || r.komoditas === selectedKomoditas || matchKomoditasUnified(r.komoditas, selectedKomoditas)) &&
         matchKlasterUnified(r.tipe_responden, selectedKlaster) &&
         r.kab_kota === wil.nama_kab_kota &&
         r.jenis_aliran === 'vol_masuk_ton' &&

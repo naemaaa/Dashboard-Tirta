@@ -29,7 +29,8 @@ import {
   Scale,
   Percent,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  Coins
 } from 'lucide-react';
 
 class Tab4ErrorBoundary extends React.Component {
@@ -121,209 +122,214 @@ function Tab4TrenAntarwaktuContent() {
     });
   }, [historicalTrends]);
 
+  // Compute peak inflow period for actionable insight
+  const peakPoint = useMemo(() => {
+    if (!historicalTrends || historicalTrends.length === 0) return null;
+    return [...historicalTrends].sort((a, b) => (b.volMasuk || 0) - (a.volMasuk || 0))[0];
+  }, [historicalTrends]);
+
   return (
     <div className="space-y-4">
       
       {/* 1. UNIFIED GLOBAL SLICER BAR */}
-      <GlobalFilterBar showBadge={true} title="Tab 4 — Tren Antarwaktu & Dinamika Deret Waktu" subtitle="Perkembangan volume, harga, serta margin perdagangan antar minggu pengamatan" />
+      <GlobalFilterBar showBadge={true} title="Tren Antarwaktu & Dinamika Deret Waktu" subtitle="Perkembangan volume, harga, serta margin perdagangan antar minggu pengamatan" />
 
-      {/* 2. MAIN CONTENT AREA */}
-      <div className="space-y-3">
-        
-        {/* Top: 5 Delta KPI Cards Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-[#DCEAFA] text-[#12539E] flex items-center justify-center shrink-0">
-              <ArrowRightCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-[#667085] uppercase tracking-wider">Perubahan Masuk</div>
-              <div className="text-base sm:text-lg font-bold text-[#101828] tabular-nums">
-                {deltas.hasPrev ? `${deltas.volMasukDelta >= 0 ? '+' : ''}${formatPercent(deltas.volMasukDelta, 2)}` : '–'}
-              </div>
+      {/* 2. 4-CARD KPI ROW (Consistent Top Hierarchy!) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        {/* KPI 1: Vibrant Blue Focal — Momentum Arus Masuk (WoW) */}
+        <div className="kpi-blue-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-blue-100">Momentum Arus Masuk</span>
+            <div className="w-9 h-9 rounded-full bg-white text-[#1D4ED8] flex items-center justify-center shrink-0 shadow-xs">
+              <ArrowRightCircle className="w-4 h-4" />
             </div>
           </div>
-
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-[rgba(23,182,167,0.12)] text-[#17B6A7] flex items-center justify-center shrink-0">
-              <ArrowLeftCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-[#667085] uppercase tracking-wider">Perubahan Keluar</div>
-              <div className="text-base sm:text-lg font-bold text-[#101828] tabular-nums">
-                {deltas.hasPrev ? `${deltas.volKeluarDelta >= 0 ? '+' : ''}${formatPercent(deltas.volKeluarDelta, 2)}` : '–'}
-              </div>
-            </div>
+          <div className="text-2xl font-extrabold text-white tabular-nums tracking-tight">
+            {deltas.hasPrev ? `${deltas.volMasukDelta >= 0 ? '+' : ''}${formatPercent(deltas.volMasukDelta, 2)}` : '–'}
           </div>
-
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-              deltas.neracaDelta >= 0 ? 'bg-[rgba(18,183,106,0.12)] text-[#12B76A]' : 'bg-[rgba(240,68,56,0.12)] text-[#F04438]'
-            }`}>
-              <Scale className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-[#667085] uppercase tracking-wider">Perubahan Selisih</div>
-              <div className={`text-base sm:text-lg font-bold tabular-nums ${deltas.neracaDelta >= 0 ? 'text-[#12B76A]' : 'text-[#F04438]'}`}>
-                {deltas.hasPrev ? `${deltas.neracaDelta >= 0 ? '+' : ''}${formatDecimal(deltas.neracaDelta, 2)}` : '–'} <span className="text-xs font-normal text-[#667085]">{unitLabel}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-[#DCEAFA] text-[#0D3E77] flex items-center justify-center font-bold text-xs shrink-0">
-              Rp
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-[#667085] uppercase tracking-wider">Perubahan Harga</div>
-              <div className="text-base sm:text-lg font-bold text-[#101828] tabular-nums">
-                {deltas.hasPrev ? `${deltas.hargaJualDelta >= 0 ? '+' : ''}${formatPercent(deltas.hargaJualDelta, 2)}` : '–'}
-              </div>
-            </div>
-          </div>
-
-          <div className="clean-card p-4 flex items-center gap-3 bg-white">
-            <div className="w-10 h-10 rounded-full bg-[rgba(18,183,106,0.12)] text-[#12B76A] flex items-center justify-center shrink-0">
-              <Percent className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-[#667085] uppercase tracking-wider">Perubahan Margin</div>
-              <div className="text-base sm:text-lg font-bold text-[#101828] tabular-nums">
-                {deltas.hasPrev && deltas.marginDelta !== 0 ? `${deltas.marginDelta >= 0 ? '+' : ''}${formatPercent(deltas.marginDelta, 2)}` : '-'}
-              </div>
-            </div>
+          <div className="text-[11px] text-blue-100/90 font-medium truncate">
+            {peakPoint
+              ? <>Puncak <strong className="text-white">{peakPoint.label}</strong> ({formatDecimal(peakPoint.volMasuk, 1)} {unitLabel})</>
+              : (!deltas.hasPrev ? 'Baseline periode' : deltas.volMasukDelta >= 0 ? 'Status: Ekspansi' : 'Status: Kontraksi')}
           </div>
         </div>
 
-        {/* Multi-periode disclaimer */}
-        {isMultiPeriode && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl text-[10px] text-amber-700 font-medium">
-            <span>⚠</span>
-            <span>
-              Mode multi-periode aktif ({jumlahPeriode} minggu). Delta di atas membandingkan
-              <strong> rata-rata per minggu</strong> vs periode tunggal sebelumnya — bukan perbandingan week-on-week murni.
-            </span>
-          </div>
-        )}
-
-        {/* Executive Intelligence Insight Box */}
-        <ExecutiveIntelligenceBox tabId="tab4" title="Executive Intelligence · Analisis Dinamika & Proyeksi Antarwaktu" />
-
-        {/* Middle Row (3 Panels): Trend Volume | Trend Harga | Selisih Perkembangan */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-          
-          {/* Panel 1: Trend Volume Arus Antar Waktu */}
-          <div className="clean-card p-5 lg:col-span-4 bg-white flex flex-col justify-between" id="chart-tab4-vol-trend">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
-                  Trend Volume Arus
-                </h3>
-                <span className="text-[10px] text-[#667085] bg-[#F2F4F7] px-2 py-0.5 rounded-full font-medium">{unitLabel}</span>
-              </div>
-              <div className="h-48 mt-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={historicalTrends} margin={{ top: 10, right: 10, left: -20, bottom: 25 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F2F4F7" vertical={false} />
-                    <XAxis dataKey="label" angle={-35} textAnchor="end" tick={{ fontSize: 8, fill: '#667085' }} interval={0} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 8, fill: '#667085' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatDecimal(v, 2)} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#071D3D', borderRadius: '10px', border: '1px solid #1E74C7', color: '#ffffff', fontSize: '11px' }}
-                      itemStyle={{ color: '#ffffff' }}
-                      labelStyle={{ color: '#ffffff', fontWeight: 'bold' }}
-                      formatter={(val, name) => [`${formatDecimal(val, 2)} ${unitLabel}`, name]}
-                    />
-                    <Line type="monotone" dataKey="volMasuk" name="Arus Masuk" stroke="#1E74C7" strokeWidth={2.5} dot={{ r: 3, fill: '#1E74C7' }} />
-                    <Line type="monotone" dataKey="volKeluar" name="Arus Keluar" stroke="#17B6A7" strokeWidth={2.5} dot={{ r: 3, fill: '#17B6A7' }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-            <div className="flex justify-center gap-4 text-xs font-medium text-[#344054] pt-2 border-t border-[#F2F4F7]">
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#1E74C7]"></span> Arus Masuk</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#17B6A7]"></span> Arus Keluar</span>
+        {/* KPI 2: Momentum Arus Keluar (WoW) */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Δ Volume Keluar (WoW)</span>
+            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+              <ArrowLeftCircle className="w-4 h-4" />
             </div>
           </div>
+          <div className="text-2xl font-extrabold text-[#0F172A] tabular-nums tracking-tight">
+            {deltas.hasPrev ? `${deltas.volKeluarDelta >= 0 ? '+' : ''}${formatPercent(deltas.volKeluarDelta, 2)}` : '–'}
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium">
+            {deltas.hasPrev
+              ? <span className={deltas.volKeluarDelta >= 0 ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold'}>
+                  {deltas.volKeluarDelta >= 0 ? 'Distribusi meningkat' : 'Distribusi melambat'}
+                </span>
+              : 'Perubahan vs minggu lalu'}
+          </div>
+        </div>
 
-          {/* Panel 2: Trend Harga Antar Waktu */}
-          <div className="clean-card p-5 lg:col-span-4 bg-white flex flex-col justify-between" id="chart-tab4-price-trend">
+        {/* KPI 3: Δ Harga Jual (WoW) */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Δ Harga Jual (WoW)</span>
+            <div className="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <Coins className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-extrabold text-[#2563EB] tabular-nums tracking-tight">
+            {deltas.hasPrev ? `${deltas.hargaJualDelta >= 0 ? '+' : ''}${formatPercent(deltas.hargaJualDelta, 2)}` : '–'}
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium">
+            {deltas.hasPrev
+              ? <>Δ Margin: <strong className="text-[#0F172A]">{deltas.marginDelta >= 0 ? '+' : ''}{formatPercent(deltas.marginDelta, 2)}</strong></>
+              : 'Fluktuasi harga mingguan'}
+          </div>
+        </div>
+
+        {/* KPI 4: Δ Selisih Net (WoW) */}
+        <div className="clean-card p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#64748B]">Δ Selisih Net (WoW)</span>
+            <div className="w-9 h-9 rounded-full bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+              <Scale className="w-4 h-4" />
+            </div>
+          </div>
+          <div className={`text-2xl font-extrabold tabular-nums tracking-tight ${deltas.hasPrev && deltas.neracaDelta < 0 ? 'text-rose-600' : 'text-[#0F172A]'}`}>
+            {deltas.hasPrev ? `${deltas.neracaDelta >= 0 ? '+' : ''}${formatDecimal(deltas.neracaDelta, 1)}` : '–'}{' '}
+            <span className="text-xs font-semibold text-[#64748B]">{unitLabel}</span>
+          </div>
+          <div className="text-[11px] text-[#64748B] font-medium">
+            Perubahan akumulasi stok net
+          </div>
+        </div>
+
+      </div>
+
+      {/* 3. EXECUTIVE INTELLIGENCE INSIGHT BOX */}
+      <ExecutiveIntelligenceBox tabId="tab4" title="Ringkasan Analisis Dinamika & Proyeksi Antarwaktu" />
+
+      {/* 4. PRIMARY VOLUME TREND CHART (Full-Width 12 Cols) */}
+      <div className="clean-card p-5" id="chart-tab4-vol-trend">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
+              Dinamika Volume Arus Masuk &amp; Keluar Antarwaktu
+            </h3>
+            <p className="text-[10.5px] text-[#64748B]">Pergerakan mingguan ({unitLabel})</p>
+          </div>
+          <div className="flex items-center gap-3 text-[10.5px] font-semibold text-[#344054]">
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0EA5E9]"></span> Masuk</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#14B8A6]"></span> Keluar</span>
+          </div>
+        </div>
+        <div className="h-64 mt-1">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={historicalTrends} margin={{ top: 10, right: 12, left: -16, bottom: 20 }}>
+              <defs>
+                <linearGradient id="tab4GradMasuk" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#0EA5E9" stopOpacity={0.28} />
+                  <stop offset="95%" stopColor="#0EA5E9" stopOpacity={0.0} />
+                </linearGradient>
+                <linearGradient id="tab4GradKeluar" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#14B8A6" stopOpacity={0.22} />
+                  <stop offset="95%" stopColor="#14B8A6" stopOpacity={0.0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} vertical={false} />
+              <XAxis dataKey="label" angle={-25} textAnchor="end" tick={{ fontSize: 9.5, fill: '#64748B' }} interval={0} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 9.5, fill: '#64748B' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatDecimal(v, 1)} />
+              <Tooltip formatter={(val, name) => [`${formatDecimal(val, 2)} ${unitLabel}`, name]} />
+              <Area type="monotone" dataKey="volMasuk" name="Arus Masuk" stroke="#0EA5E9" strokeWidth={2.5} fill="url(#tab4GradMasuk)" dot={{ r: 3, fill: '#0EA5E9' }} />
+              <Area type="monotone" dataKey="volKeluar" name="Arus Keluar" stroke="#14B8A6" strokeWidth={2} fill="url(#tab4GradKeluar)" dot={{ r: 2.5, fill: '#14B8A6' }} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* 5. SECONDARY CHARTS (6-6 Split) */}
+      <div className="space-y-4">
+
+        {/* Row 2 (2 Panels 6-6): Trend Harga | Selisih Perkembangan */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+          {/* Panel 2: Trend Harga Antar Waktu (6 cols) */}
+          <div className="clean-card p-5 lg:col-span-6 flex flex-col justify-between" id="chart-tab4-price-trend">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
                   Trend Harga Antar Waktu
                 </h3>
-                <span className="text-[10px] text-[#667085] bg-[#F2F4F7] px-2 py-0.5 rounded-full font-medium">{priceUnitTitle}</span>
+                <span className="text-[10px] text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded-md font-medium">{priceUnitTitle}</span>
               </div>
-              <div className="h-48 mt-1">
+              <div className="h-52 mt-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={historicalTrends} margin={{ top: 10, right: 10, left: 18, bottom: 25 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F2F4F7" vertical={false} />
-                    <XAxis dataKey="label" angle={-35} textAnchor="end" tick={{ fontSize: 8, fill: '#667085' }} interval={0} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 8, fill: '#667085' }} axisLine={false} tickLine={false} tickFormatter={v => `Rp ${formatDecimal(v/1000, 1)} rb`} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#071D3D', borderRadius: '10px', border: '1px solid #1E74C7', color: '#ffffff', fontSize: '11px' }}
-                      itemStyle={{ color: '#ffffff' }}
-                      labelStyle={{ color: '#ffffff', fontWeight: 'bold' }}
-                      formatter={(val, name) => [formatRupiah(val, 2), name]}
-                    />
-                    <Line type="monotone" dataKey="hargaJual" name="Harga Jual" stroke="#1E74C7" strokeWidth={2.5} dot={{ r: 3, fill: '#1E74C7' }} />
-                    <Line type="monotone" dataKey="hargaBeli" name="Harga Beli" stroke="#C89B3C" strokeWidth={2.5} dot={{ r: 3, fill: '#C89B3C' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} vertical={false} />
+                    <XAxis dataKey="label" angle={-30} textAnchor="end" tick={{ fontSize: 8.5, fill: '#64748B' }} interval={0} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 8.5, fill: '#64748B' }} axisLine={false} tickLine={false} tickFormatter={v => `Rp ${formatDecimal(v/1000, 1)} rb`} />
+                    <Tooltip formatter={(val, name) => [formatRupiah(val, 0), name]} />
+                    <Line type="monotone" dataKey="hargaJual" name="Harga Jual" stroke="#0EA5E9" strokeWidth={2.5} dot={{ r: 3, fill: '#0EA5E9' }} />
+                    <Line type="monotone" dataKey="hargaBeli" name="Harga Beli" stroke="#F59E0B" strokeWidth={2.5} dot={{ r: 3, fill: '#F59E0B' }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
-            <div className="flex justify-center gap-4 text-xs font-medium text-[#344054] pt-2 border-t border-[#F2F4F7]">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#1E74C7]"></span> Harga Jual</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#C89B3C]"></span> Harga Beli</span>
+            <div className="flex justify-center gap-4 text-xs font-medium text-[#344054] pt-2 border-t border-[#F1F5F9]">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#0EA5E9]"></span> Harga Jual</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span> Harga Beli</span>
             </div>
           </div>
 
-          {/* Panel 3: Selisih Perkembangan (Vertical Bar Chart) */}
-          <div className="clean-card p-5 lg:col-span-4 bg-white flex flex-col justify-between" id="chart-tab4-selisih-reg">
+          {/* Panel 3: Selisih Perkembangan (6 cols) */}
+          <div className="clean-card p-5 lg:col-span-6 flex flex-col justify-between" id="chart-tab4-selisih-reg">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
-                  Selisih Perkembangan
+                  Selisih Perkembangan Wilayah
                 </h3>
-                <span className="text-[10px] text-[#667085] bg-[#F2F4F7] px-2 py-0.5 rounded-full font-medium">{unitLabel}</span>
+                <span className="text-[10px] text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded-md font-medium">{unitLabel}</span>
               </div>
-              <div className="h-48 mt-1">
+              <div className="h-52 mt-1">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={tab4RegionalDeltas} margin={{ top: 15, right: 10, left: -10, bottom: 25 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F2F4F7" vertical={false} />
-                    <XAxis dataKey="wilayah" angle={-35} textAnchor="end" tick={{ fontSize: 8, fill: '#667085' }} interval={0} axisLine={false} tickLine={false} tickFormatter={v => v.replace('Kab. ', '')} />
-                    <YAxis tick={{ fontSize: 8, fill: '#667085' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatDecimal(v, 2)} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} vertical={false} />
+                    <XAxis dataKey="wilayah" angle={-30} textAnchor="end" tick={{ fontSize: 8.5, fill: '#64748B' }} interval={0} axisLine={false} tickLine={false} tickFormatter={v => v.replace('Kab. ', '')} />
+                    <YAxis tick={{ fontSize: 8.5, fill: '#64748B' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatDecimal(v, 2)} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#071D3D', borderRadius: '10px', border: '1px solid #1E74C7', color: '#ffffff', fontSize: '11px' }}
-                      itemStyle={{ color: '#ffffff' }}
-                      labelStyle={{ color: '#ffffff', fontWeight: 'bold' }}
                       formatter={(val) => [`${formatDecimal(val, 2)} ${unitLabel}`, 'Selisih Perkembangan']}
                     />
                     <Bar dataKey="selisihPerkembangan" radius={[4, 4, 0, 0]}>
                       {tab4RegionalDeltas.map((entry, idx) => (
-                        <Cell key={`b-${idx}`} fill={entry.selisihPerkembangan >= 0 ? '#12B76A' : '#F04438'} />
+                        <Cell key={`b-${idx}`} fill={entry.selisihPerkembangan >= 0 ? '#10B981' : '#EF4444'} />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
-            <div className="flex justify-center gap-4 text-xs font-medium text-[#344054] pt-2 border-t border-[#F2F4F7]">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#12B76A]"></span> Pertumbuhan (+)</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#F04438]"></span> Penurunan (-)</span>
+            <div className="flex justify-center gap-4 text-xs font-medium text-[#344054] pt-2 border-t border-[#F1F5F9]">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span> Pertumbuhan (+)</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span> Penurunan (-)</span>
             </div>
           </div>
 
         </div>
 
-        {/* Bottom Panel: Evolusi Volume per Komoditas (Stacked/Grouped Area/Line Chart) */}
-        <div className="clean-card p-5 bg-white relative z-20" id="chart-tab4-comm-evo">
+        {/* Bottom Panel: Evolusi Volume per Komoditas */}
+        <div className="clean-card p-5 relative z-20" id="chart-tab4-comm-evo">
           <div className="flex items-center justify-between mb-3">
             <div>
               <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
                 Evolusi Arus Masuk per Komoditas Pangan
               </h3>
-              <p className="text-xs text-[#667085]">Dinamika pasokan mingguan komoditas utama DIY ({evoUnit === 'Liter' ? 'minyak goreng, Liter' : 'Ton'})</p>
+              <p className="text-[10.5px] text-[#64748B]">Dinamika pasokan mingguan komoditas utama DIY ({evoUnit === 'Liter' ? 'minyak goreng, Liter' : 'Ton'})</p>
             </div>
             <UnitToggle value={evoUnit} onChange={setEvoUnit} />
           </div>
@@ -331,14 +337,11 @@ function Tab4TrenAntarwaktuContent() {
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={tab4CommodityEvolution} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F2F4F7" vertical={false} />
-                <XAxis dataKey="periodeLabel" tick={{ fontSize: 9, fill: '#667085' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 9, fill: '#667085' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatDecimal(v, 2)} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" strokeOpacity={0.55} vertical={false} />
+                <XAxis dataKey="periodeLabel" tick={{ fontSize: 9, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 9, fill: '#64748B' }} axisLine={false} tickLine={false} tickFormatter={(v) => formatDecimal(v, 2)} />
                 <Tooltip
                   wrapperStyle={{ zIndex: 99999 }}
-                  contentStyle={{ backgroundColor: '#071D3D', borderRadius: '10px', border: '1px solid #1E74C7', color: '#ffffff', fontSize: '11px' }}
-                  itemStyle={{ color: '#ffffff' }}
-                  labelStyle={{ color: '#ffffff', fontWeight: 'bold' }}
                   formatter={(val, name) => [`${formatDecimal(val, 2)} ${evoUnit}`, name]}
                 />
                 {allCommodityNames.map((comm, idx) => (
@@ -356,7 +359,7 @@ function Tab4TrenAntarwaktuContent() {
             </ResponsiveContainer>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-3 text-[10.5px] font-medium text-[#344054] mt-3 pt-3 border-t border-[#F2F4F7]">
+          <div className="flex flex-wrap justify-center gap-3 text-[10.5px] font-medium text-[#344054] mt-3 pt-3 border-t border-[#F1F5F9]">
             {allCommodityNames.map((comm, idx) => (
               <span key={comm} className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: commColors[idx % commColors.length] }}></span>
@@ -366,61 +369,61 @@ function Tab4TrenAntarwaktuContent() {
           </div>
         </div>
 
-        {/* Tabel Ringkasan Perubahan Periode ke Periode (Historis Lengkap dengan WoW Deltas) */}
-        <div className="clean-card p-5 bg-white relative z-10" id="table-tab4-summary">
+        {/* Tabel Ringkasan Perubahan Periode ke Periode */}
+        <div className="clean-card p-5 relative z-10" id="table-tab4-summary">
           <div className="flex items-center justify-between mb-3">
             <div>
               <h3 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
                 Ringkasan Perubahan Periode ke Periode
               </h3>
-              <p className="text-xs text-[#667085]">
+              <p className="text-[10.5px] text-[#64748B]">
                 Dinamika perkembangan volume, harga, dan marjin antar minggu pengamatan beserta persentase perubahan (WoW)
               </p>
             </div>
-            <span className="text-xs text-[#667085] bg-[#F2F4F7] px-2.5 py-1 rounded-full font-medium">Historis Lengkap</span>
+            <span className="text-[10px] text-[#64748B] bg-[#F1F5F9] px-2.5 py-1 rounded-md font-semibold">Historis Lengkap</span>
           </div>
 
           <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl max-h-72">
             <table className="w-full text-xs text-left">
-              <thead className="bg-[#F8FAFC] text-[#344054] font-semibold text-[10.5px] border-b border-[#E2E8F0] sticky top-0">
+              <thead className="bg-[#F8FAFC] text-[#334155] font-semibold text-[10px] border-b border-[#E2E8F0] sticky top-0 z-20">
                 <tr>
-                  <th className="px-3 py-2 bg-[#F8FAFC]">Periode</th>
+                  <th className="px-3 py-2 bg-[#F8FAFC] sticky left-0 z-30 border-r border-[#E2E8F0]">Periode</th>
                   <th className="px-3 py-2 text-right">Arus Masuk ({unitLabel})</th>
                   <th className="px-3 py-2 text-right text-[#1E74C7]">Δ Masuk (WoW)</th>
                   <th className="px-3 py-2 text-right">Arus Keluar ({unitLabel})</th>
-                  <th className="px-3 py-2 text-right text-[#0284C7]">Δ Keluar (WoW)</th>
+                  <th className="px-3 py-2 text-right text-[#0D9488]">Δ Keluar (WoW)</th>
                   <th className="px-3 py-2 text-right font-bold">Selisih Net ({unitLabel})</th>
-                  <th className="px-3 py-2 text-right text-slate-500">Rerata Harga Beli</th>
+                  <th className="px-3 py-2 text-right text-[#64748B]">Rerata Harga Beli</th>
                   <th className="px-3 py-2 text-right">Rerata Harga Jual</th>
                   <th className="px-3 py-2 text-right text-amber-600">Δ Harga (WoW)</th>
-                  <th className="px-3 py-2 text-right font-bold text-[#0D3E77]">Margin %</th>
+                  <th className="px-3 py-2 text-right font-bold text-[#1D4ED8]">Margin %</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F2F4F7] bg-white text-[10.5px]">
+              <tbody className="divide-y divide-[#F1F5F9] bg-white text-[10.5px]">
                 {[...historicalTrendsWithDeltas].reverse().map((row) => {
                   const isMasukPos = row.volMasukDelta >= 0;
                   const isKeluarPos = row.volKeluarDelta >= 0;
                   const isHargaPos = row.hargaJualDelta >= 0;
                   return (
                     <tr key={row.id_periode} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="px-3 py-2 font-bold text-[#101828]">{row.id_periode}</td>
-                      <td className="px-3 py-2 text-right font-mono text-slate-700">{formatDecimal(row.volMasuk, 2)}</td>
-                      <td className={`px-3 py-2 text-right font-mono font-bold ${isMasukPos ? 'text-[#12B76A]' : 'text-[#F04438]'}`}>
+                      <td className="px-3 py-2 font-bold text-[#101828] sticky left-0 bg-white z-10 border-r border-[#F1F5F9]">{row.id_periode}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[#334155]">{formatDecimal(row.volMasuk, 2)}</td>
+                      <td className={`px-3 py-2 text-right font-mono font-bold ${isMasukPos ? 'text-emerald-600' : 'text-rose-600'}`}>
                         {row.volMasukDelta !== 0 ? `${isMasukPos ? '+' : ''}${formatDecimal(row.volMasukDelta, 1)}%` : '—'}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-slate-700">{formatDecimal(row.volKeluar, 2)}</td>
-                      <td className={`px-3 py-2 text-right font-mono font-bold ${isKeluarPos ? 'text-[#1E74C7]' : 'text-amber-600'}`}>
+                      <td className="px-3 py-2 text-right font-mono text-[#334155]">{formatDecimal(row.volKeluar, 2)}</td>
+                      <td className={`px-3 py-2 text-right font-mono font-bold ${isKeluarPos ? 'text-[#0D9488]' : 'text-amber-600'}`}>
                         {row.volKeluarDelta !== 0 ? `${isKeluarPos ? '+' : ''}${formatDecimal(row.volKeluarDelta, 1)}%` : '—'}
                       </td>
-                      <td className={`px-3 py-2 text-right font-mono font-bold ${row.neraca >= 0 ? 'text-[#12B76A]' : 'text-[#F04438]'}`}>
+                      <td className={`px-3 py-2 text-right font-mono font-bold ${row.neraca >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                         {row.neraca > 0 ? `+${formatDecimal(row.neraca, 2)}` : formatDecimal(row.neraca, 2)}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-slate-500">{formatRupiah(row.hargaBeli)}</td>
-                      <td className="px-3 py-2 text-right font-mono text-slate-800">{formatRupiah(row.hargaJual)}</td>
-                      <td className={`px-3 py-2 text-right font-mono font-bold ${isHargaPos ? 'text-amber-600' : 'text-[#12B76A]'}`}>
+                      <td className="px-3 py-2 text-right font-mono text-[#64748B]">{formatRupiah(row.hargaBeli)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-[#101828]">{formatRupiah(row.hargaJual)}</td>
+                      <td className={`px-3 py-2 text-right font-mono font-bold ${isHargaPos ? 'text-amber-600' : 'text-emerald-600'}`}>
                         {row.hargaJualDelta !== 0 ? `${isHargaPos ? '+' : ''}${formatDecimal(row.hargaJualDelta, 1)}%` : '—'}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono font-bold text-[#0D3E77]">{formatPercent(row.marginPct, 1)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-[#1D4ED8]">{formatPercent(row.marginPct, 1)}</td>
                     </tr>
                   );
                 })}

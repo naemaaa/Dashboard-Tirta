@@ -217,6 +217,7 @@ export function useCalculations() {
         if (periodeArray.length > 0 && !periodeArray.includes(r.id_periode)) return false;
         if (!matchKomoditasUnified(r.komoditas || r.id_komoditas, selectedKomoditas)) return false;
         if (!matchWilayahUnified(r.kab_kota || r.id_kab_kota, selectedWilayah)) return false;
+        if (!matchKlasterUnified(r.tipe_responden, selectedKlaster)) return false;
         return true;
       });
     };
@@ -229,8 +230,9 @@ export function useCalculations() {
     const pctLuarDiy   = typeof pasokanStats === 'number' ? pasokanStats : (pasokanStats?.pctLuarDiy || 0);
 
     // Saluran Keluar: Pengiriman Antardaerah (ke Luar DIY) vs Tujuan Dalam DIY
-    // Unit-aware: minyak goreng tersimpan di volume_liter (arus_keluar tidak membawa satuan_dasar)
+    // Unit-aware: minyak goreng tersimpan di volume_liter
     const flowVol = (r) => Number(r.volume_ton) || Number(r.volume_liter) || 0;
+    const flowDiv = jumlahPeriode > 1 ? jumlahPeriode : 1;
     const totalKeluarFlow        = filteredArusKeluar.reduce((a, b) => a + flowVol(b), 0);
     const volPengirimanLuarDiy   = filteredArusKeluar.filter(r => r.keluar_diy).reduce((a, b) => a + flowVol(b), 0);
     const volTujuanDalamDiy      = totalKeluarFlow - volPengirimanLuarDiy;
@@ -240,27 +242,27 @@ export function useCalculations() {
     // Aliases for backward compatibility
     const pctReekspor        = pctPengirimanLuarDiy;
     const pctLokalKeluar     = pctTujuanDalamDiy;
-    const volReeksporKeluar  = volPengirimanLuarDiy;
-    const volLokalKeluar     = volTujuanDalamDiy;
+    const volReeksporKeluar  = Number((volPengirimanLuarDiy / flowDiv).toFixed(2));
+    const volLokalKeluar     = Number((volTujuanDalamDiy / flowDiv).toFixed(2));
 
-    // Top 5 Sumber Pasokan
+    // Top 5 Sumber Pasokan (dibagi jumlahPeriode saat multi-periode agar konsisten dengan KPI rata-rata/minggu)
     const originMap = {};
     filteredArusMasuk.forEach(item => {
       const k = item.daerah_asal || 'Lainnya';
       if (!originMap[k]) originMap[k] = { name: k, volume: 0, luar_diy: item.luar_diy };
-      originMap[k].volume += flowVol(item);
+      originMap[k].volume += flowVol(item) / flowDiv;
     });
     const top5Origins = Object.values(originMap)
       .sort((a, b) => b.volume - a.volume)
       .slice(0, 5)
       .map(item => ({ ...item, volume: Number(item.volume.toFixed(2)) }));
 
-    // Top 5 Tujuan Distribusi
+    // Top 5 Tujuan Distribusi (dibagi jumlahPeriode saat multi-periode agar konsisten dengan KPI rata-rata/minggu)
     const destMap = {};
     filteredArusKeluar.forEach(item => {
       const k = item.daerah_tujuan || 'Lainnya';
       if (!destMap[k]) destMap[k] = { name: k, volume: 0, keluar_diy: item.keluar_diy };
-      destMap[k].volume += flowVol(item);
+      destMap[k].volume += flowVol(item) / flowDiv;
     });
     const top5Destinations = Object.values(destMap)
       .sort((a, b) => b.volume - a.volume)
@@ -278,37 +280,35 @@ export function useCalculations() {
       activeRows.filter(r => Number(r.volume_ton) > 0 || Number(r.volume_liter) > 0).map(r => r.id_periode)
     );
     const availableKabKota    = new Set(activeRows.map(r => r.kab_kota));
-    // Komoditas: semua komoditas yang pernah muncul di dataset (termasuk yang mungkin is_deleted)
-    // supaya user tetap bisa pilih komoditas meskipun ada rows yang dihapus
     const availableKomoditasNames = new Set(rawRingkasan.map(r => r.komoditas).filter(Boolean));
 
     // ─────────────────────────────────────────────────────────────────
-    // 7. Visualisasi per Tab
+    // 7. Visualisasi per Tab (Semua mendukung single maupun multi-periode rata-rata/minggu)
     // ─────────────────────────────────────────────────────────────────
+    const targetPeriodFilter = periodeArray.length > 0 ? periodeArray : 'Semua';
 
-    // Tab 1: pakai selectedPeriode global (bisa multi)
-    const matrixNeraca  = calculateMatrixNeracaTab1(rawRingkasan, lastSelectedPeriode, selectedKlaster);
-    const butterflyData = calculateButterflyData(rawRingkasan, lastSelectedPeriode, selectedWilayah, selectedKlaster);
+    // Tab 1: pakai targetPeriodFilter & jumlahPeriode agar sejalan dengan KPI
+    const matrixNeraca  = calculateMatrixNeracaTab1(rawRingkasan, targetPeriodFilter, selectedKlaster, jumlahPeriode);
+    const butterflyData = calculateButterflyData(rawRingkasan, targetPeriodFilter, selectedWilayah, selectedKlaster, jumlahPeriode);
 
     // Historical trends: selalu semua periode (chart multi-line)
     const historicalTrends = calculateHistoricalTrends(rawRingkasan, selectedKomoditas, selectedWilayah, selectedKlaster);
 
     // Tab 2: Matriks Arus & Dekomposisi Rantai Pasok (mengikuti global slicers)
-    const tab2PeriodeArr = periodeArray;
     const tab2RowsForMatrix = rawRingkasan.filter(r => {
       if (r.is_deleted) return false;
-      if (tab2PeriodeArr.length > 0 && !tab2PeriodeArr.includes(r.id_periode)) return false;
+      if (periodeArray.length > 0 && !periodeArray.includes(r.id_periode)) return false;
       return true;
     });
     const respondentFilterLabel = selectedKlaster === 'pedagang_besar' ? 'Pedagang Besar' : selectedKlaster === 'produsen' ? 'Produsen' : 'Semua';
-    const tab2GroupedMatrix  = calculateTab2GroupedMatrix(tab2RowsForMatrix, lastSelectedPeriode, respondentFilterLabel);
-    const tab2Decomposition  = calculateTab2Decomposition(tab2RowsForMatrix, lastSelectedPeriode, selectedKomoditas);
+    const tab2GroupedMatrix  = calculateTab2GroupedMatrix(tab2RowsForMatrix, targetPeriodFilter, respondentFilterLabel, jumlahPeriode);
+    const tab2Decomposition  = calculateTab2Decomposition(tab2RowsForMatrix, targetPeriodFilter, selectedKomoditas, jumlahPeriode);
 
-    // Tab 3: Harga & Marjin (mengikuti global slicers)
-    const tab3PriceMatrix = calculateTab3PriceMatrix(rawRingkasan, lastSelectedPeriode, selectedWilayah, selectedKlaster);
+    // Tab 3: Harga & Marjin (VWAP di seluruh periode terpilih)
+    const tab3PriceMatrix   = calculateTab3PriceMatrix(rawRingkasan, targetPeriodFilter, selectedWilayah, selectedKlaster);
     const tab3MarginRanking = calculateTab3MarginRanking(tab3PriceMatrix);
     const tab3ScatterData   = calculateTab3ScatterData(tab3PriceMatrix, butterflyData);
-    const tab3RegionPrices  = calculateTab3RegionPrices(rawRingkasan, lastSelectedPeriode, selectedKomoditas, selectedKlaster);
+    const tab3RegionPrices  = calculateTab3RegionPrices(rawRingkasan, targetPeriodFilter, selectedKomoditas, selectedKlaster);
 
     const pricesList     = tab3RegionPrices.map(r => r.hargaJual).filter(p => p > 0);
     const maxRegionPrice = Math.max(...(pricesList.length ? pricesList : [0]));
@@ -325,6 +325,12 @@ export function useCalculations() {
 
 
     return {
+      // Active Global Filters (exposed so AiNarrativeService & consumers always know active context)
+      selectedPeriode,
+      selectedKomoditas,
+      selectedWilayah,
+      selectedKlaster,
+
       // KPI
       currentMetrics,
       prevMetrics,
@@ -338,8 +344,8 @@ export function useCalculations() {
       filteredArusKeluar,
       pctLuarDiy:     pasokanStats.pctLuarDiy,
       pctLokalMasuk:  pasokanStats.pctLokal,
-      volLuarDiyMasuk: pasokanStats.volLuarDiy,
-      volLokalMasuk:  pasokanStats.volLokal,
+      volLuarDiyMasuk: Number(((pasokanStats.volLuarDiy || 0) / flowDiv).toFixed(2)),
+      volLokalMasuk:  Number(((pasokanStats.volLokal || 0) / flowDiv).toFixed(2)),
       pctReekspor,
       pctLokalKeluar,
       volReeksporKeluar,
@@ -369,17 +375,14 @@ export function useCalculations() {
       tab4CommodityEvolution,
 
       // Tab 5
-      pctLuarDiy,
-      top5Origins,
-      top5Destinations,
       qualityMetrics:   qualityCounts,
       qualitySummaryTable,
       qualityByRegion,
       qualityByCommodity,
       cleaningReport,
 
-      // Tab 7 (EWS Analytics)
-      ewsMetrics: calculateEwsMetrics(ewsDatabase || data?.ews_data, selectedKomoditas, selectedKlaster),
+      // Tab 7 (EWS Analytics — Database 2A uses PIHPS commodity naming, so default to 'All' here)
+      ewsMetrics: calculateEwsMetrics(ewsDatabase || data?.ews_data, 'All', 'All'),
 
       // Metadata
       respondents:      rawRespondents,

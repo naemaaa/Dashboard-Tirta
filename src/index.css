@@ -1,44 +1,85 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
-    /* Primary — Bank Indonesia Blue */
-    --bi-blue-900: #071D3D;
-    --bi-blue-800: #0A2E5C;
-    --bi-blue-700: #0D3E77;
-    --bi-blue-600: #12539E;
-    --bi-blue-500: #1E74C7;
-    --bi-blue-400: #4A94DA;
-    --bi-blue-300: #7DB4E8;
-    --bi-blue-200: #B3D4F2;
-    --bi-blue-100: #DCEAFA;
-    --bi-blue-50:  #F2F7FD;
+  :root,
+  [data-theme="light"] {
+    /* Primary — Deep Navy & Cyan Executive Palette */
+    --bi-blue-950: #041020;
+    --bi-blue-900: #071A33;
+    --bi-blue-800: #0B2545;
+    --bi-blue-700: #0E315E;
+    --bi-blue-600: #134785;
+    --bi-blue-500: #0EA5E9;
+    --bi-blue-400: #38BDF8;
+    --bi-blue-300: #7DD3FC;
+    --bi-blue-200: #BAE6FD;
+    --bi-blue-100: #E0F2FE;
+    --bi-blue-50:  #F0F9FF;
 
     /* Accents */
-    --accent-teal: #17B6A7;
-    --accent-gold: #C89B3C;
+    --accent-cyan: #06B6D4;
+    --accent-teal: #14B8A6;
+    --accent-gold: #D4A338;
 
     /* Neutrals */
-    --gray-900: #101828;
-    --gray-700: #344054;
-    --gray-500: #667085;
-    --gray-400: #98A2B3;
-    --gray-300: #D0D5DD;
-    --gray-200: #E4E7EC;
-    --gray-100: #F2F4F7;
-    --gray-50:  #F9FAFB;
+    --gray-900: #0F172A;
+    --gray-700: #334155;
+    --gray-500: #64748B;
+    --gray-400: #94A3B8;
+    --gray-300: #CBD5E1;
+    --gray-200: #E2E8F0;
+    --gray-100: #F1F5F9;
+    --gray-50:  #F8FAFC;
     --white:    #FFFFFF;
 
     /* Semantics */
-    --success: #12B76A;
-    --warning: #F79009;
-    --danger:  #F04438;
-    --info:    #1E74C7;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger:  #EF4444;
+    --info:    #0EA5E9;
 
-    /* Surface & App Base */
-    --surface-bg: #F2F7FD;
+    /* Surface & App Base (Crisp Ice-Slate) */
+    --surface-bg: #EEF3F9;
     --card-bg: #FFFFFF;
-    --border-subtle: #E4E7EC;
+    --card-border: rgba(226, 232, 240, 0.9);
+    --card-shadow: 0 4px 20px -4px rgba(11, 37, 69, 0.05), 0 1px 3px 0 rgba(11, 37, 69, 0.03);
+    --card-shadow-hover: 0 10px 28px -6px rgba(11, 37, 69, 0.09), 0 2px 6px 0 rgba(11, 37, 69, 0.04);
+    --nav-bg: rgba(255, 255, 255, 0.88);
+    --nav-border: rgba(226, 232, 240, 0.85);
+    --input-bg: #F8FAFC;
+    --input-border: #E2E8F0;
+  }
+
+  [data-theme="slate"] {
+    --surface-bg: #3C526F;
+    --card-bg: #FFFFFF;
+    --card-border: rgba(255, 255, 255, 0.2);
+    --card-shadow: 0 8px 28px -6px rgba(4, 16, 32, 0.22);
+    --card-shadow-hover: 0 14px 34px -6px rgba(4, 16, 32, 0.30);
+    --nav-bg: rgba(10, 29, 53, 0.92);
+    --nav-border: rgba(255, 255, 255, 0.08);
+    --input-bg: #F8FAFC;
+    --input-border: #E2E8F0;
+  }
+
+  [data-theme="dark"] {
+    --gray-900: #F1F5F9;
+    --gray-700: #CBD5E1;
+    --gray-500: #94A3B8;
+    --gray-400: #64748B;
+    --gray-300: #334155;
+    --gray-200: #1E293B;
+    --gray-100: #0F233D;
+    --gray-50:  #0B1C33;
+    --surface-bg: #051224;
+    --card-bg: #0A1E38;
+    --card-border: rgba(56, 189, 248, 0.12);
+    --card-shadow: 0 6px 24px -4px rgba(2, 8, 18, 0.45);
+    --card-shadow-hover: 0 10px 30px -4px rgba(6, 182, 212, 0.12);
+    --nav-bg: rgba(7, 22, 43, 0.9);
+    --nav-border: rgba(56, 189, 248, 0.12);
+    --input-bg: #0F2747;
+    --input-border: rgba(56, 189, 248, 0.2);
   }
 
   body {
@@ -46,8 +87,9 @@
     background-color: var(--surface-bg);
     color: var(--gray-900);
     -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.011em;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 0.25s ease, color 0.2s ease;
   }
 
   /* Tabular numbers for financial and KPI data */
@@ -67,38 +109,171 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D0D5DD;
+  background: rgba(148, 163, 184, 0.45);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #98A2B3;
+  background: rgba(100, 116, 139, 0.7);
 }
 
-/* Bank Indonesia Clean Design Card */
+/* Precision Bento Card */
 .clean-card {
-  background: #FFFFFF;
-  border: 1px solid #E4E7EC;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
 
 .clean-card:hover {
-  border-color: #D0D5DD;
-  box-shadow: 0 4px 12px 0 rgba(16, 24, 40, 0.08);
+  box-shadow: var(--card-shadow-hover);
 }
 
 .clean-card-large {
-  background: #FFFFFF;
-  border: 1px solid #E4E7EC;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
   border-radius: 20px;
-  box-shadow: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
+  box-shadow: var(--card-shadow);
+}
+
+/* Deep Navy Hero Card (matching reference focal cards) */
+.hero-navy-card {
+  background: linear-gradient(145deg, #071A33 0%, #0D2D56 60%, #113A6E 100%);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 18px;
+  color: #FFFFFF;
+  box-shadow: 0 10px 28px -6px rgba(7, 26, 51, 0.35);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.hero-navy-card:hover {
+  box-shadow: 0 14px 34px -6px rgba(7, 26, 51, 0.45);
+}
+
+/* Vibrant Blue Focal KPI Card (matching Streamline KPI inspo) */
+.kpi-blue-card {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 55%, #0EA5E9 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 18px;
+  color: #FFFFFF;
+  box-shadow: 0 10px 25px -6px rgba(37, 99, 235, 0.35);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.kpi-blue-card:hover {
+  box-shadow: 0 14px 30px -6px rgba(37, 99, 235, 0.45);
+}
+
+/* Sidebar Active Tab Inverted-Radius Cutout (matching reference sidebar) */
+.sidebar-nav-active {
+  position: relative;
+  background-color: var(--surface-bg);
+  color: #0B2545;
+  border-top-left-radius: 16px;
+  border-bottom-left-radius: 16px;
+}
+
+[data-theme="dark"] .sidebar-nav-active {
+  color: #38BDF8;
+}
+
+[data-theme="slate"] .sidebar-nav-active {
+  color: #0B2545;
+  background-color: #FFFFFF;
+}
+
+.sidebar-nav-active::before,
+.sidebar-nav-active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.sidebar-nav-active::before {
+  top: -18px;
+  border-bottom-right-radius: 16px;
+  box-shadow: 6px 6px 0 4px var(--surface-bg);
+}
+
+.sidebar-nav-active::after {
+  bottom: -18px;
+  border-top-right-radius: 16px;
+  box-shadow: 6px -6px 0 4px var(--surface-bg);
+}
+
+[data-theme="slate"] .sidebar-nav-active::before {
+  box-shadow: 6px 6px 0 4px #FFFFFF;
+}
+
+[data-theme="slate"] .sidebar-nav-active::after {
+  box-shadow: 6px -6px 0 4px #FFFFFF;
+}
+
+/* Dark theme automatic surface adaptations for legacy Tailwind light classes */
+[data-theme="dark"] .bg-white {
+  background-color: var(--card-bg) !important;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"] .bg-\[\#F9FAFB\],
+[data-theme="dark"] .bg-\[\#F8FAFC\],
+[data-theme="dark"] .bg-\[\#F2F4F7\],
+[data-theme="dark"] .bg-\[\#F1F5F9\],
+[data-theme="dark"] .bg-\[\#F2F7FD\],
+[data-theme="dark"] .bg-\[\#F0F9FF\] {
+  background-color: #0F2544 !important;
+}
+
+[data-theme="dark"] .text-\[\#0F172A\],
+[data-theme="dark"] .text-\[\#101828\],
+[data-theme="dark"] .text-\[\#334155\],
+[data-theme="dark"] .text-\[\#344054\] {
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .text-\[\#64748B\],
+[data-theme="dark"] .text-\[\#667085\],
+[data-theme="dark"] .text-\[\#475569\],
+[data-theme="dark"] .text-\[\#475467\] {
+  color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .border-\[\#E4E7EC\],
+[data-theme="dark"] .border-\[\#E2E8F0\],
+[data-theme="dark"] .border-\[\#F2F4F7\],
+[data-theme="dark"] .border-\[\#F1F5F9\],
+[data-theme="dark"] .border-\[\#CBD5E1\],
+[data-theme="dark"] .border-\[\#D0D5DD\] {
+  border-color: rgba(56, 189, 248, 0.14) !important;
+}
+
+[data-theme="dark"] .divide-\[\#F2F4F7\] > :not(:last-child),
+[data-theme="dark"] .divide-\[\#F1F5F9\] > :not(:last-child) {
+  border-color: rgba(56, 189, 248, 0.1) !important;
+}
+
+[data-theme="dark"] select,
+[data-theme="dark"] input {
+  background-color: var(--input-bg) !important;
+  border-color: var(--input-border) !important;
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: rgba(148, 163, 184, 0.12) !important;
+}
+
+[data-theme="dark"] .recharts-text {
+  fill: #94A3B8 !important;
 }
 
 /* Custom form dropdown */
 select {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23667085' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748B' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
   background-position: right 0.75rem center;
   background-repeat: no-repeat;
   background-size: 1.15em 1.15em;
@@ -126,20 +301,20 @@ select {
 }
 
 .recharts-default-tooltip {
-  background-color: #071D3D !important;
-  border: 1px solid #1E74C7 !important;
-  border-radius: 10px !important;
+  background-color: #071A33 !important;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  border-radius: 12px !important;
   color: #FFFFFF !important;
-  box-shadow: 0 10px 25px -5px rgba(7, 29, 61, 0.4), 0 8px 10px -6px rgba(7, 29, 61, 0.3) !important;
+  box-shadow: 0 12px 28px -6px rgba(4, 16, 32, 0.5) !important;
   padding: 10px 14px !important;
 }
 
 .recharts-tooltip-label {
-  color: #FFFFFF !important;
+  color: #38BDF8 !important;
   font-weight: 700 !important;
   font-size: 11px !important;
   margin-bottom: 6px !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
   padding-bottom: 4px !important;
   letter-spacing: 0.02em !important;
 }
@@ -153,5 +328,3 @@ select {
   color: #FFFFFF !important;
   font-size: 11px !important;
 }
-
-
