@@ -10,7 +10,7 @@ import { Tab5KualitasData } from './components/tabs/Tab5KualitasData';
 import { Tab7EarlyWarningSystem } from './components/tabs/Tab7EarlyWarningSystem';
 import { Tab8Metadata } from './components/tabs/Tab8Metadata';
 import { DataModal } from './components/common/DataModal';
-import { AlertCircle, Landmark } from 'lucide-react';
+import { AlertCircle, Landmark, RefreshCw } from 'lucide-react';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -56,13 +56,14 @@ class ErrorBoundary extends React.Component {
 }
 
 export function App() {
-  const { activeTab, loadInitialData, error, theme } = useDashboardStore();
+  const { activeTab, loadInitialData, error, theme, isLoading, lastSyncTime } = useDashboardStore();
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
 
   const isDarkNav = theme === 'dark' || theme === 'slate';
+  const isInitialBoot = isLoading && !lastSyncTime;
 
   return (
     <div
@@ -77,6 +78,14 @@ export function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         
+        {/* Live Sync Banner when refreshing after initial boot */}
+        {isLoading && lastSyncTime && (
+          <div className="mb-4 px-4 py-2.5 bg-[#EFF8FF] border border-[#B2DDFF] rounded-2xl text-xs text-[#175CD3] flex items-center gap-2.5 shadow-2xs">
+            <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#2563EB] shrink-0" />
+            <span className="font-semibold">Menarik &amp; menyinkronkan dataset terbaru dari OneDrive...</span>
+          </div>
+        )}
+
         {/* Error Alert if any */}
         {error && (
           <div className="mb-6 p-4 bg-[#FEF3F2] border border-[#FECDCA] rounded-2xl text-xs text-[#B42318] flex items-center justify-between shadow-2xs">
@@ -84,19 +93,43 @@ export function App() {
               <AlertCircle className="w-4 h-4 text-[#F04438] shrink-0" />
               <span>{error}</span>
             </div>
+            <button
+              onClick={() => loadInitialData()}
+              className="px-3 py-1.5 rounded-xl bg-[#B42318] text-white font-semibold hover:bg-[#912018] transition-colors cursor-pointer shrink-0"
+            >
+              Coba Lagi
+            </button>
           </div>
         )}
 
-        {/* Page Views with Internal Slicers & Error Boundary Protection */}
-        <ErrorBoundary key={activeTab}>
-          {activeTab === 'tab1' && <Tab1RingkasanUtama />}
-          {activeTab === 'tab2' && <Tab2DetailArus />}
-          {activeTab === 'tab3' && <Tab3HargaMarjin />}
-          {activeTab === 'tab4' && <Tab4TrenAntarwaktu />}
-          {activeTab === 'tab5' && <Tab5PetaArus />}
-          {activeTab === 'tab7' && <Tab7EarlyWarningSystem />}
-          {activeTab === 'tab8' && <Tab8Metadata />}
-        </ErrorBoundary>
+        {/* Initial Reload Skeleton so dummy seed data never flashes before real OneDrive dataset arrives */}
+        {isInitialBoot ? (
+          <div className="space-y-4 animate-pulse">
+            <div className="flex items-center gap-2.5 px-4 py-3 bg-white border border-[#E2E8F0] rounded-2xl shadow-2xs text-xs text-[#334155]">
+              <RefreshCw className="w-4 h-4 animate-spin text-[#2563EB] shrink-0" />
+              <span className="font-semibold">Memuat dataset terbaru dari server OneDrive BI KPw DIY...</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="h-28 rounded-2xl bg-blue-600/20" />
+              <div className="h-28 rounded-2xl bg-white border border-[#E2E8F0]" />
+              <div className="h-28 rounded-2xl bg-white border border-[#E2E8F0]" />
+              <div className="h-28 rounded-2xl bg-white border border-[#E2E8F0]" />
+            </div>
+            <div className="h-24 rounded-2xl bg-white border border-[#E2E8F0]" />
+            <div className="h-80 rounded-2xl bg-white border border-[#E2E8F0]" />
+          </div>
+        ) : (
+          /* Page Views with Internal Slicers & Error Boundary Protection */
+          <ErrorBoundary key={activeTab}>
+            {activeTab === 'tab1' && <Tab1RingkasanUtama />}
+            {activeTab === 'tab2' && <Tab2DetailArus />}
+            {activeTab === 'tab3' && <Tab3HargaMarjin />}
+            {activeTab === 'tab4' && <Tab4TrenAntarwaktu />}
+            {activeTab === 'tab5' && <Tab5PetaArus />}
+            {activeTab === 'tab7' && <Tab7EarlyWarningSystem />}
+            {activeTab === 'tab8' && <Tab8Metadata />}
+          </ErrorBoundary>
+        )}
 
       </main>
 

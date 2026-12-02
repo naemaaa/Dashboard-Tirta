@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "api/sync-onedrive.js": {
+      "maxDuration": 60,
+      "includeFiles": "public/data/**"
+    },
+    "api/ai-advisor.js": {
+      "maxDuration": 30
+    }
+  }
+}

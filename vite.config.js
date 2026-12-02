@@ -3,82 +3,120 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'fs'
 import path from 'path'
+import zlib from 'zlib'
+import XLSX from 'xlsx'
 
-// Custom dev middleware for /api/sync-onedrive
+const DEFAULT_URLS = {
+  master: 'https://1drv.ms/x/c/91bfd97920eb749f/IQCdNxmxmw1dQJNhiEWiOvOPAUMNVvmVa5NbtHLSnE2LAoA?e=awmD8v',
+  ews_alps: 'https://1drv.ms/x/c/91bfd97920eb749f/IQAMDh9u-137Q7cGzN_Lr-Y6AQXyHpEbl1qAq2ow_4yne_k?e=M3kKsn',
+  ews_hubungan: 'https://1drv.ms/x/c/91bfd97920eb749f/IQCyJrPPrgQnSoxn3iqtZcvYAZu6P0BlyGGmzpyx5rjIlu4?e=QRx7I9',
+}
+
+function sendDevJson(req, res, jsonStr, sourceTag = 'onedrive_live_sync') {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('X-Data-Source', sourceTag)
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
+  res.setHeader('Vary', 'Accept-Encoding')
+
+  const acceptEncoding = String(req.headers['accept-encoding'] || '')
+  if (acceptEncoding.includes('gzip')) {
+    const gz = zlib.gzipSync(Buffer.from(jsonStr, 'utf-8'))
+    res.setHeader('Content-Encoding', 'gzip')
+    res.statusCode = 200
+    return res.end(gz)
+  }
+  res.statusCode = 200
+  return res.end(jsonStr)
+}
+
+// Custom dev middleware for /api/sync-onedrive (Auto-checks OneDrive metadata on reload & sync)
 function oneDriveApiPlugin() {
   return {
     name: 'onedrive-api-dev-middleware',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (req.url && req.url.startsWith('/api/sync-onedrive')) {
-          res.setHeader('Content-Type', 'application/json')
-          res.setHeader('X-Data-Source', 'onedrive_live_sync')
-          res.setHeader('Cache-Control', 'no-cache')
           try {
-            const urlObj = new URL(req.url, 'http://localhost');
-            const dbParam = urlObj.searchParams.get('db');
-            const isEwsAlps = dbParam === 'ews_alps';
-            const isEwsHubungan = dbParam === 'ews' || dbParam === 'harga_arus';
-            const isSync = urlObj.searchParams.get('action') === 'sync';
+            const urlObj = new URL(req.url, 'http://localhost')
+            const dbParam = urlObj.searchParams.get('db')
+            const isEwsAlps = dbParam === 'ews_alps'
+            const isEwsHubungan = dbParam === 'ews' || dbParam === 'harga_arus'
+            const isSync = urlObj.searchParams.get('action') === 'sync'
 
-            if (isEwsAlps) {
-              if (isSync) {
-                try {
-                  const { execSync } = await import('child_process');
-                  console.log('[Dev Server] Menarik data EWS ALPS (2019-2026) terbaru dari OneDrive...');
-                  execSync('node scripts/download_ews_onedrive.cjs alps && node scripts/compile_ews_database.mjs', { stdio: 'inherit' });
-                } catch (syncErr) {
-                  console.warn('[Dev Server] EWS ALPS live pull warning, serving existing ewsAlpsDatabase.json:', syncErr.message);
-                }
-              }
-              const alpsJsonPath = path.resolve(import.meta.dirname, 'public/data/ewsAlpsDatabase.json');
-              if (fs.existsSync(alpsJsonPath)) {
-                const alpsData = fs.readFileSync(alpsJsonPath, 'utf-8');
-                res.statusCode = 200;
-                return res.end(alpsData);
-              }
-              res.statusCode = 404;
-              return res.end(JSON.stringify({ error: 'EWS ALPS database not found' }));
-            }
+            const key = isEwsAlps ? 'ews_alps' : isEwsHubungan ? 'ews_hubungan' : 'master'
+            const targetFilename = isEwsAlps
+              ? 'ewsAlpsDatabase.json'
+              : isEwsHubungan
+              ? 'ewsDatabase.json'
+              : 'masterDatabase.json'
+            const jsonPath = path.resolve(import.meta.dirname, 'public/data', targetFilename)
 
-            if (isEwsHubungan) {
-              if (isSync) {
-                try {
-                  const { execSync } = await import('child_process');
-                  console.log('[Dev Server] Menarik data Hubungan Harga & Arus terbaru langsung dari OneDrive...');
-                  execSync('node scripts/download_ews_onedrive.cjs hubungan && node scripts/compile_ews_database.mjs', { stdio: 'inherit' });
-                } catch (syncErr) {
-                  console.warn('[Dev Server] EWS Hubungan live pull warning, serving existing ewsDatabase.json:', syncErr.message);
-                }
-              }
-              const ewsJsonPath = path.resolve(import.meta.dirname, 'public/data/ewsDatabase.json');
-              if (fs.existsSync(ewsJsonPath)) {
-                const ewsData = fs.readFileSync(ewsJsonPath, 'utf-8');
-                res.statusCode = 200;
-                return res.end(ewsData);
-              }
-              res.statusCode = 404;
-              return res.end(JSON.stringify({ error: 'EWS Hubungan database not found' }));
-            }
-
-            if (isSync) {
-              try {
-                const { execSync } = await import('child_process');
-                console.log('[Dev Server] Menarik data terbaru langsung dari OneDrive...');
-                execSync('node scripts/fluent_download.cjs && node scripts/compile_master_database.mjs', { stdio: 'inherit' });
-              } catch (syncErr) {
-                console.warn('[Dev Server] Live pull warning, serving existing master:', syncErr.message);
-              }
-            }
-
-            const jsonPath = path.resolve(import.meta.dirname, 'public/data/masterDatabase.json')
+            let existingJsonStr = null
+            let existingMeta = null
             if (fs.existsSync(jsonPath)) {
-              const data = fs.readFileSync(jsonPath, 'utf-8')
-              res.statusCode = 200
-              return res.end(data)
+              existingJsonStr = fs.readFileSync(jsonPath, 'utf-8')
+              try {
+                existingMeta = JSON.parse(existingJsonStr)?.meta || null
+              } catch {
+                existingMeta = null
+              }
             }
+
+            // Check live OneDrive via lightweight Badger HTTP protocol (auto-pulls if newer or action=sync)
+            try {
+              const { downloadOneDriveExcel } = await import('./src/services/oneDriveDownloader.js')
+              const shareUrl =
+                (isEwsAlps ? process.env.VITE_ONEDRIVE_EWS_URL : isEwsHubungan ? process.env.VITE_ONEDRIVE_HARGA_ARUS_URL : (process.env.ONEDRIVE_EXCEL_URL || process.env.VITE_ONEDRIVE_MASTER_URL)) ||
+                DEFAULT_URLS[key]
+
+              const dlResult = await downloadOneDriveExcel(shareUrl, isSync ? null : existingMeta)
+
+              if (dlResult.unchanged && existingJsonStr) {
+                return sendDevJson(req, res, existingJsonStr, 'onedrive_verified_up_to_date')
+              }
+
+              if (dlResult.buffer) {
+                console.log(`[Dev Server] Mengompilasi dataset terbaru dari OneDrive (${key}, ${(dlResult.buffer.length / 1024 / 1024).toFixed(2)} MB)...`)
+                let compiled = null
+                if (isEwsAlps || isEwsHubungan) {
+                  const { parseAlpsEwsWorkbook, parseEwsWorkbook } = await import('./src/services/ewsDataParser.js')
+                  const wb = XLSX.read(dlResult.buffer, { type: 'buffer' })
+                  compiled = isEwsAlps ? parseAlpsEwsWorkbook(wb) : parseEwsWorkbook(wb)
+                } else {
+                  const { compileWorkbook } = await import('./src/services/masterCompiler.js')
+                  const seed = await import('./src/data/seedData.js')
+                  const wb = XLSX.read(dlResult.buffer, { type: 'buffer' })
+                  const result = compileWorkbook(wb, {
+                    REF_KOMODITAS: seed.REF_KOMODITAS,
+                    REF_WILAYAH: seed.REF_WILAYAH,
+                    REF_SATUAN: seed.REF_SATUAN,
+                    REF_KLASTER_RESPONDEN: seed.REF_KLASTER_RESPONDEN,
+                    respondents: [],
+                  })
+                  compiled = result.dataset
+                }
+
+                compiled.meta = {
+                  ...(compiled.meta || {}),
+                  sourceLastModified: dlResult.meta?.lastModifiedDateTime || new Date().toISOString(),
+                  sourceSize: dlResult.meta?.size || dlResult.buffer.length,
+                  compiledAt: new Date().toISOString(),
+                }
+
+                const freshJsonStr = JSON.stringify(compiled)
+                fs.writeFileSync(jsonPath, freshJsonStr, 'utf-8')
+                return sendDevJson(req, res, freshJsonStr, 'onedrive_live_compiled')
+              }
+            } catch (syncErr) {
+              console.warn(`[Dev Server] OneDrive live check warning (${key}), serving local JSON:`, syncErr.message)
+            }
+
+            if (existingJsonStr) {
+              return sendDevJson(req, res, existingJsonStr, 'local_static_fallback')
+            }
+
             res.statusCode = 404
-            return res.end(JSON.stringify({ error: 'Master database not found' }))
+            return res.end(JSON.stringify({ error: `${targetFilename} not found` }))
           } catch (err) {
             res.statusCode = 500
             return res.end(JSON.stringify({ error: err.message }))
@@ -112,7 +150,9 @@ function getGroqKeys() {
         }
       });
     }
-  } catch (e) {}
+  } catch {
+    // ignore
+  }
 
   return [...new Set(keys.filter(Boolean).map(k => k.trim()))];
 }

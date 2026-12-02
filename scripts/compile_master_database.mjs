@@ -46,9 +46,23 @@ async function compile() {
   });
   const { REF_KOMODITAS, laporan_ringkasan, arus_masuk, arus_keluar } = finalDataset;
 
+  let metaStore = {};
+  try {
+    metaStore = JSON.parse(fs.readFileSync(path.resolve('scratch/onedrive_meta.json'), 'utf8'));
+  } catch {
+    // ignore if missing
+  }
+  const stat = fs.statSync(excelPath);
+  finalDataset.meta = {
+    ...(finalDataset.meta || {}),
+    sourceLastModified: metaStore.master?.sourceLastModified || stat.mtime.toISOString(),
+    sourceSize: metaStore.master?.sourceSize || stat.size,
+    compiledAt: new Date().toISOString(),
+  };
+
   const targetJsonPath = path.resolve('public/data/masterDatabase.json');
   console.log('Writing updated dataset to:', targetJsonPath);
-  fs.writeFileSync(targetJsonPath, JSON.stringify(finalDataset, null, 2));
+  fs.writeFileSync(targetJsonPath, JSON.stringify(finalDataset));
 
   // Sinkronkan REF_KALENDER di src/data/seedData.js
   const seedDataPath = path.resolve('src/data/seedData.js');

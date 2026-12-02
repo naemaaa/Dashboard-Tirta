@@ -34,7 +34,7 @@ export function DataModal() {
     activeTab,
     lastSyncTime,
     ewsSyncTime,
-    dataSource,
+    syncSource,
     ewsSyncSource,
   } = useDashboardStore();
 
@@ -63,7 +63,7 @@ export function DataModal() {
   };
 
   const currentSyncTime = activeDbTab === 'db_ews' ? ewsSyncTime : lastSyncTime;
-  const currentSource   = activeDbTab === 'db_ews' ? (ewsSyncSource || 'Default System EWS Database') : (dataSource || 'Default System Master Database');
+  const currentSource   = activeDbTab === 'db_ews' ? (ewsSyncSource || 'Default System EWS Database') : (syncSource || 'Default System Master Database');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071D3D]/60 backdrop-blur-xs animate-in fade-in duration-150">

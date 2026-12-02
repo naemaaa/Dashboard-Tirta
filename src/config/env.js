@@ -58,10 +58,10 @@ export const APP_VERSION = import.meta.env.VITE_APP_VERSION || '1.0.0';
 // ─────────────────────────────────────────────────────────────────────────────
 // RUNTIME CONSTANTS (tidak sensitif — boleh di-commit)
 // ─────────────────────────────────────────────────────────────────────────────
-export const CACHE_KEY          = 'dashboard_komoditas_diy_data_v11';
-export const EWS_ALPS_CACHE_KEY = 'dashboard_komoditas_diy_ews_alps_v1';
-export const EWS_CACHE_KEY      = 'dashboard_komoditas_diy_ews_v2';
-export const FETCH_TIMEOUT_MS   = 15000;       // 15 detik timeout fetch
+export const CACHE_KEY          = 'dashboard_komoditas_diy_data_v12';
+export const EWS_ALPS_CACHE_KEY = 'dashboard_komoditas_diy_ews_alps_v2';
+export const EWS_CACHE_KEY      = 'dashboard_komoditas_diy_ews_v3';
+export const FETCH_TIMEOUT_MS   = 45000;       // 45 detik timeout fetch untuk kompilasi live OneDrive
 export const UNLOCK_SESSION_MS  = 30 * 60 * 1000; // 30 menit session respondent
 
 // ─────────────────────────────────────────────────────────────────────────────

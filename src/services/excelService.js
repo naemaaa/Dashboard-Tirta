@@ -100,30 +100,35 @@ export class ExcelService {
   static async fetchMasterDatabase(forceSync = false) {
     const timestamp = Date.now();
 
-    // Bersihkan cache v9/v10 lama (struktur data sebelum CACHE_KEY v11)
+    // Bersihkan cache versi lama (termasuk v11 yang berpotensi menyimpan seed fallback)
     try {
-      localStorage.removeItem('dashboard_komoditas_diy_data_v9');
-      localStorage.removeItem('dashboard_komoditas_diy_data_v10');
-    } catch (e) {}
+      ['v9', 'v10', 'v11'].forEach(v => localStorage.removeItem(`dashboard_komoditas_diy_data_${v}`));
+      localStorage.removeItem('dashboard_komoditas_diy_ews_alps_v1');
+      localStorage.removeItem('dashboard_komoditas_diy_ews_v2');
+    } catch {
+      // ignore storage errors
+    }
 
-    // 1. Try Live Serverless API Proxy for OneDrive
+    // 1. Try Live Serverless API Proxy for OneDrive (auto-verifies OneDrive metadata & serves gzipped JSON)
     try {
       const apiRes = await this._fetchWithTimeout(`${API_SYNC_ONEDRIVE}?${forceSync ? 'action=sync&' : ''}t=${timestamp}`, {
         headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
       });
       if (apiRes.ok) {
         const contentType = apiRes.headers.get('content-type') || '';
+        const sourceHeader = apiRes.headers.get('x-data-source') || 'onedrive_api_live';
         if (contentType.includes('spreadsheet') || contentType.includes('octet-stream')) {
           const buffer = await apiRes.arrayBuffer();
           const parsed = await this.parseExcelBuffer(buffer);
           this.cacheData(parsed);
-          return { data: parsed, source: 'onedrive_api_live', timestamp: new Date().toISOString() };
+          return { data: parsed, source: sourceHeader, timestamp: new Date().toISOString() };
         } else {
           const parsed = await apiRes.json();
           if (parsed && parsed.laporan_ringkasan && parsed.laporan_ringkasan.length > 0) {
             const { cleanedDataset } = cleanDataset(parsed);
+            cleanedDataset.meta = parsed.meta || cleanedDataset.meta;
             this.cacheData(cleanedDataset);
-            return { data: cleanedDataset, source: 'onedrive_api_live', timestamp: new Date().toISOString() };
+            return { data: cleanedDataset, source: sourceHeader, timestamp: parsed.meta?.compiledAt || new Date().toISOString() };
           }
         }
       }
@@ -140,15 +145,16 @@ export class ExcelService {
         const parsed = await res.json();
         if (parsed && parsed.laporan_ringkasan && parsed.laporan_ringkasan.length > 0) {
           const { cleanedDataset } = cleanDataset(parsed);
+          cleanedDataset.meta = parsed.meta || cleanedDataset.meta;
           this.cacheData(cleanedDataset);
-          return { data: cleanedDataset, source: 'network_master', timestamp: new Date().toISOString() };
+          return { data: cleanedDataset, source: 'network_master', timestamp: parsed.meta?.compiledAt || new Date().toISOString() };
         }
       }
     } catch (err) {
       console.warn('Network fetch for masterDatabase.json failed, falling back to cache/seed', err);
     }
 
-    // Fallback to cache if available
+    // 3. Fallback to cache if available
     try {
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
@@ -161,11 +167,10 @@ export class ExcelService {
       console.warn('Cache read error, falling back to seed dataset', e);
     }
 
-    // Ultimate fallback to runtime code generator
+    // 4. Ultimate emergency fallback to runtime seed generator (JANGAN disimpan ke localStorage agar tidak meracuni reload berikutnya!)
     const defaultData = generateMasterDataset();
     const { cleanedDataset } = cleanDataset(defaultData);
-    this.cacheData(cleanedDataset);
-    return { data: cleanedDataset, source: 'local_master', timestamp: new Date().toISOString() };
+    return { data: cleanedDataset, source: 'seed_fallback', timestamp: new Date().toISOString() };
   }
 
   /**
@@ -231,10 +236,12 @@ export class ExcelService {
    */
   static clearCache() {
     try {
-      ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10'].forEach(v => {
+      ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11'].forEach(v => {
         localStorage.removeItem(`dashboard_komoditas_diy_data_${v}`);
       });
       localStorage.removeItem(CACHE_KEY);
+      localStorage.removeItem(EWS_ALPS_CACHE_KEY);
+      localStorage.removeItem(EWS_CACHE_KEY);
     } catch (e) {
       console.warn('Failed to clear cache', e);
     }

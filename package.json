@@ -8,8 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "sync": "node scripts/fluent_download.cjs && node scripts/compile_master_database.mjs && node scripts/download_ews_onedrive.cjs && node scripts/compile_ews_database.mjs",
-    "sync:ews": "node scripts/download_ews_onedrive.cjs && node scripts/compile_ews_database.mjs"
+    "sync": "node scripts/sync_onedrive_http.mjs all && node scripts/compile_master_database.mjs && node scripts/compile_ews_database.mjs",
+    "sync:ews": "node scripts/sync_onedrive_http.mjs alps && node scripts/sync_onedrive_http.mjs hubungan && node scripts/compile_ews_database.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

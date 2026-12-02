@@ -52,7 +52,7 @@ export const useDashboardStore = create((set, get) => ({
     set({ theme });
   },
   activeTab:            'tab1',
-  isLoading:            false,
+  isLoading:            true,
   error:                null,
   isDataModalOpen:      false,
   // P4: isRespondentUnlocked auto-expires after UNLOCK_SESSION_MS
@@ -188,8 +188,12 @@ export const useDashboardStore = create((set, get) => ({
           : 'OneDrive Hubungan Harga & Arus',
         isLoading: false,
         // P5: hanya set lastSyncTime jika data berhasil dimuat, bukan hardcoded
-        lastSyncTime: new Date(timestamp).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ' WIB',
-        syncSource: source === 'cache' ? 'Cached Database' : `Master Database (${lastKal?.nama_bulan || 'Oktober'} 2026)`,
+        lastSyncTime: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ' WIB',
+        syncSource: source === 'cache'
+          ? 'Cached Database'
+          : source === 'seed_fallback'
+          ? 'Mode Darurat (Offline Seed)'
+          : `OneDrive Master (${lastKal?.label_singkat || lastKal?.nama_bulan || 'Terbaru'})`,
       });
     } catch (err) {
       set({ isLoading: false, error: err.message || 'Gagal memuat dataset' });
