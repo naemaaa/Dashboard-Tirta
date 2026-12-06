@@ -7,6 +7,18 @@
 
 import * as XLSX from 'xlsx';
 
+export const MASTER_REQUIRED_SHEETS = [
+  'REF_Kalender',
+  'REF_Kecamatan',
+  'base_profil',
+  'profil_pb',
+  'profil_produsen',
+  'komoditas_utama',
+  'laporan_ringkasan',
+  'arus_masuk',
+  'arus_keluar',
+];
+
 function excelDateToJS(serial) {
   if (typeof serial === 'string') {
     if (/^\d{4}-\d{2}-\d{2}$/.test(serial)) return serial;

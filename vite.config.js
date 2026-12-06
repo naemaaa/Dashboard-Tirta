@@ -83,9 +83,9 @@ function oneDriveApiPlugin() {
                   const wb = XLSX.read(dlResult.buffer, { type: 'buffer' })
                   compiled = isEwsAlps ? parseAlpsEwsWorkbook(wb) : parseEwsWorkbook(wb)
                 } else {
-                  const { compileWorkbook } = await import('./src/services/masterCompiler.js')
+                  const { compileWorkbook, MASTER_REQUIRED_SHEETS } = await import('./src/services/masterCompiler.js')
                   const seed = await import('./src/data/seedData.js')
-                  const wb = XLSX.read(dlResult.buffer, { type: 'buffer' })
+                  const wb = XLSX.read(dlResult.buffer, { type: 'buffer', sheets: MASTER_REQUIRED_SHEETS })
                   const result = compileWorkbook(wb, {
                     REF_KOMODITAS: seed.REF_KOMODITAS,
                     REF_WILAYAH: seed.REF_WILAYAH,

@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import XLSX from 'xlsx';
-import { compileWorkbook } from '../src/services/masterCompiler.js';
+import { compileWorkbook, MASTER_REQUIRED_SHEETS } from '../src/services/masterCompiler.js';
 import { parseAlpsEwsWorkbook, parseEwsWorkbook } from '../src/services/ewsDataParser.js';
 import { downloadOneDriveExcel } from '../src/services/oneDriveDownloader.js';
 import { REF_KOMODITAS, REF_WILAYAH, REF_SATUAN, REF_KLASTER_RESPONDEN } from '../src/data/seedData.js';
@@ -57,7 +57,7 @@ function readStaticEntry(cacheKey) {
 }
 
 function compileMasterBuffer(buffer, existingRespondents = []) {
-  const wb = XLSX.read(Buffer.from(buffer), { type: 'buffer' });
+  const wb = XLSX.read(Buffer.from(buffer), { type: 'buffer', sheets: MASTER_REQUIRED_SHEETS });
   const { dataset } = compileWorkbook(wb, {
     REF_KOMODITAS,
     REF_WILAYAH,

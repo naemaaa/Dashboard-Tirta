@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import XLSX from 'xlsx';
-import { compileWorkbook } from '../src/services/masterCompiler.js';
+import { compileWorkbook, MASTER_REQUIRED_SHEETS } from '../src/services/masterCompiler.js';
 
 export { compileWorkbook };
 
@@ -30,7 +30,7 @@ async function compile() {
   }
 
   console.log('Reading Excel:', excelPath);
-  const wb = XLSX.read(fs.readFileSync(excelPath), { type: 'buffer' });
+  const wb = XLSX.read(fs.readFileSync(excelPath), { type: 'buffer', sheets: MASTER_REQUIRED_SHEETS });
 
   const seed = await import(pathToFileURL(path.resolve('src/data/seedData.js')).href + `?t=${Date.now()}`);
   const existingMaster = fs.existsSync('public/data/masterDatabase.json')
