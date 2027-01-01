@@ -64,6 +64,7 @@ export function App() {
 
   const isDarkNav = theme === 'dark' || theme === 'slate';
   const isInitialBoot = isLoading && !lastSyncTime;
+  const hasLoadFailure = !isLoading && Boolean(error) && !lastSyncTime;
 
   return (
     <div
@@ -102,7 +103,7 @@ export function App() {
           </div>
         )}
 
-        {/* Initial Reload Skeleton so dummy seed data never flashes before real OneDrive dataset arrives */}
+        {/* Initial Reload Skeleton or Error Screen — never show mock/empty numbers */}
         {isInitialBoot ? (
           <div className="space-y-4 animate-pulse">
             <div className="flex items-center gap-2.5 px-4 py-3 bg-white border border-[#E2E8F0] rounded-2xl shadow-2xs text-xs text-[#334155]">
@@ -117,6 +118,24 @@ export function App() {
             </div>
             <div className="h-24 rounded-2xl bg-white border border-[#E2E8F0]" />
             <div className="h-80 rounded-2xl bg-white border border-[#E2E8F0]" />
+          </div>
+        ) : hasLoadFailure ? (
+          <div className="p-10 bg-white border border-[#FECDCA] rounded-2xl shadow-sm my-6 text-center space-y-4 max-w-xl mx-auto">
+            <div className="w-12 h-12 rounded-full bg-[#FEF3F2] text-[#F04438] flex items-center justify-center mx-auto">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[#101828]">Data gagal dimuat</h2>
+              <p className="text-xs text-[#64748B] mt-1">
+                {error || 'Tidak dapat terhubung ke server data. Tidak ada angka contoh yang ditampilkan.'}
+              </p>
+            </div>
+            <button
+              onClick={() => loadInitialData()}
+              className="px-4 py-2 bg-[#0D3E77] text-white text-xs font-semibold rounded-xl hover:bg-[#071D3D] transition-colors cursor-pointer"
+            >
+              Coba Lagi
+            </button>
           </div>
         ) : (
           /* Page Views with Internal Slicers & Error Boundary Protection */

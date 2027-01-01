@@ -6,7 +6,7 @@
 // - P2: cacheData() — quota-safe try/catch dengan estimasi ukuran
 
 import * as XLSX from 'xlsx';
-import { generateMasterDataset, REF_WILAYAH, REF_KOMODITAS, REF_KALENDER, REF_SATUAN, REF_KLASTER_RESPONDEN } from '../data/seedData.js';
+import { REF_WILAYAH, REF_KOMODITAS, REF_KALENDER, REF_SATUAN, REF_KLASTER_RESPONDEN } from '../data/seedData.js';
 import { compileWorkbook } from './masterCompiler.js';
 import { cleanDataset } from './dataCleaningService.js';
 import { CACHE_KEY, EWS_ALPS_CACHE_KEY, EWS_CACHE_KEY, FETCH_TIMEOUT_MS, API_SYNC_ONEDRIVE } from '../config/env.js';
@@ -167,10 +167,8 @@ export class ExcelService {
       console.warn('Cache read error, falling back to seed dataset', e);
     }
 
-    // 4. Ultimate emergency fallback to runtime seed generator (JANGAN disimpan ke localStorage agar tidak meracuni reload berikutnya!)
-    const defaultData = generateMasterDataset();
-    const { cleanedDataset } = cleanDataset(defaultData);
-    return { data: cleanedDataset, source: 'seed_fallback', timestamp: new Date().toISOString() };
+    // 4. Semua sumber gagal — jangan gunakan data contoh
+    throw new Error('Data gagal dimuat dari server maupun cache lokal. Periksa koneksi internet dan coba lagi.');
   }
 
   /**
@@ -469,13 +467,14 @@ export class ExcelService {
       result.respondents = respondents;
     }
 
-    // Merge missing reference elements from master
-    const master = generateMasterDataset();
-    if (result.laporan_ringkasan.length === 0) result.laporan_ringkasan = master.laporan_ringkasan;
-    if (result.arus_masuk.length === 0) result.arus_masuk = master.arus_masuk;
-    if (result.arus_keluar.length === 0) result.arus_keluar = master.arus_keluar;
-    if (result.respondents.length === 0) result.respondents = master.respondents;
-    if (result.quality_issues.length === 0) result.quality_issues = master.quality_issues;
+    // M04: Tolak berkas Excel bila sheet wajib kosong — jangan pernah diisi data contoh
+    const emptySheets = [];
+    if (result.laporan_ringkasan.length === 0) emptySheets.push('laporan_ringkasan');
+    if (result.arus_masuk.length === 0) emptySheets.push('arus_masuk');
+    if (result.arus_keluar.length === 0) emptySheets.push('arus_keluar');
+    if (emptySheets.length > 0) {
+      throw new Error(`Berkas Excel ditolak karena sheet wajib kosong: ${emptySheets.join(', ')}.`);
+    }
 
     // Apply data cleaning pipeline
     const { cleanedDataset } = cleanDataset(result);
@@ -772,25 +771,33 @@ export class ExcelService {
    * Export Sample Workbook template
    */
   static exportSampleWorkbook() {
-    const data = generateMasterDataset();
     const wb = XLSX.utils.book_new();
 
-    const wsRingkasan = XLSX.utils.json_to_sheet(data.laporan_ringkasan);
+    const wsRingkasan = XLSX.utils.aoa_to_sheet([[
+      'id_periode', 'periode_mulai', 'komoditas', 'kab_kota_responden', 'tipe_responden',
+      'id_responden', 'vol_masuk', 'vol_keluar', 'stok_akhir', 'harga_beli', 'harga_jual'
+    ]]);
     XLSX.utils.book_append_sheet(wb, wsRingkasan, 'laporan_ringkasan');
 
-    const wsArusMasuk = XLSX.utils.json_to_sheet(data.arus_masuk);
+    const wsArusMasuk = XLSX.utils.aoa_to_sheet([[
+      'id_periode', 'periode_mulai', 'komoditas', 'kab_kota_responden', 'tipe_responden',
+      'id_responden', 'daerah_asal', 'jenis_pemasok', 'volume', 'satuan', 'harga_beli'
+    ]]);
     XLSX.utils.book_append_sheet(wb, wsArusMasuk, 'arus_masuk');
 
-    const wsArusKeluar = XLSX.utils.json_to_sheet(data.arus_keluar);
+    const wsArusKeluar = XLSX.utils.aoa_to_sheet([[
+      'id_periode', 'periode_mulai', 'komoditas', 'kab_kota_responden', 'tipe_responden',
+      'id_responden', 'daerah_tujuan', 'jenis_pembeli', 'volume', 'satuan', 'harga_jual', 'keluar_diy'
+    ]]);
     XLSX.utils.book_append_sheet(wb, wsArusKeluar, 'arus_keluar');
 
-    const wsKomoditas = XLSX.utils.json_to_sheet(data.REF_KOMODITAS);
+    const wsKomoditas = XLSX.utils.json_to_sheet(REF_KOMODITAS);
     XLSX.utils.book_append_sheet(wb, wsKomoditas, 'REF_Komoditas');
 
-    const wsWilayah = XLSX.utils.json_to_sheet(data.REF_WILAYAH);
+    const wsWilayah = XLSX.utils.json_to_sheet(REF_WILAYAH);
     XLSX.utils.book_append_sheet(wb, wsWilayah, 'REF_Wilayah');
 
-    const wsKalender = XLSX.utils.json_to_sheet(data.REF_KALENDER);
+    const wsKalender = XLSX.utils.json_to_sheet(REF_KALENDER);
     XLSX.utils.book_append_sheet(wb, wsKalender, 'REF_Kalender');
 
     XLSX.writeFile(wb, 'Master_Database_Template_DIY.xlsx');

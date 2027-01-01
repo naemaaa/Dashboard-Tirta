@@ -8,7 +8,20 @@
 
 import { create } from 'zustand';
 import { ExcelService } from '../services/excelService.js';
-import { generateMasterDataset, REF_KOMODITAS, REF_KALENDER } from '../data/seedData.js';
+import { REF_WILAYAH, REF_KOMODITAS, REF_KALENDER, REF_SATUAN, REF_KLASTER_RESPONDEN } from '../data/seedData.js';
+
+const EMPTY_DATASET = {
+  REF_WILAYAH,
+  REF_KOMODITAS,
+  REF_KALENDER,
+  REF_SATUAN,
+  REF_KLASTER_RESPONDEN,
+  laporan_ringkasan: [],
+  arus_masuk: [],
+  arus_keluar: [],
+  respondents: [],
+  quality_issues: [],
+};
 import { UNLOCK_SESSION_MS } from '../config/env.js';
 
 const DEFAULT_KOMODITAS = REF_KOMODITAS[0].nama_komoditas;
@@ -62,8 +75,8 @@ export const useDashboardStore = create((set, get) => ({
   syncSource:           null,
   tabRenderKey:         0, // used to force remount on tab change
 
-  // Master Dataset 1: Arus Komoditas Master Database
-  data: generateMasterDataset(),
+  // Master Dataset 1: Arus Komoditas Master Database (kosong sampai data asli berhasil dimuat)
+  data: EMPTY_DATASET,
 
   // Master Dataset 2A: EWS / Early Warning System Alert Database (Sub-Tab 1 Lama — 100% Standalone)
   ewsDatabase: null,
