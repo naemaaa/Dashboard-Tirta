@@ -344,8 +344,8 @@ export function useCalculations(options = {}) {
     const tab4RegionalDeltas      = calculateTab4RegionalDeltas(rawRingkasan, lastSelectedPeriode, prevPeriodObj, selectedKomoditas);
     const tab4CommodityEvolution  = calculateTab4CommodityEvolution(rawRingkasan);
 
-    // Tab 5: Quality & Cleaning — now passes rawRingkasan for real-time computation
-    const { qualityCounts, qualitySummaryTable } = calculateQualityMetrics(rawRingkasan, rawQualityIssues);
+    // Tab 5: Quality & Cleaning — passes real respondents count (M08)
+    const { qualityCounts, qualitySummaryTable } = calculateQualityMetrics(rawRingkasan, rawQualityIssues, rawRespondents);
     const qualityByRegion    = calculateQualityByRegion(rawRingkasan);
     const qualityByCommodity = calculateQualityByCommodity(rawRingkasan);
 
