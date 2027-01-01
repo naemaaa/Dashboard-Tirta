@@ -1,6 +1,6 @@
 # Hasil Pengujian & Perbaikan Sistem Dashboard TIRTA
 
-Commit yang diuji: `7e2eec6` (branch `fix/audit-sistem-tirta`, belum di-push/merge/deploy)
+Commit yang diuji: `93ec3e1` (branch `fix/post-deploy-e213fe2`, belum di-merge/deploy)
 Tanggal Master Database: `2026-12-06T07:29:04Z` (`scratch/Master Database.xlsx`, **belum** dikoreksi 15 ID responden di `qRaw`)
 Peramban dan perangkat: Node.js CLI (`node --test`, `oxlint`, `vite build`) di macOS
 
@@ -9,14 +9,14 @@ Peramban dan perangkat: Node.js CLI (`node --test`, `oxlint`, `vite build`) di m
 | Kode | Hasil yang tampil | Status | Bukti | Catatan |
 |---|---|---|---|---|
 | U1 | Validator `qRaw` dan pencatatan `reconciliation` (`dihitung` + `ditandai` + `tidakDihitung`) terpasang | Sesuai | `scripts/compile_master_database.mjs`, `src/services/masterCompiler.js` | Rekompilasi penuh menunggu Master Database yang 15 ID-nya sudah dibetulkan |
-| U2 | 15 dari 15 kasus uji otomatis lulus (`R01–R13`, `R15`, pemisahan Ton/Liter `M03`) | Sesuai | `node --test uji/uji_aturan.test.mjs` (`pass 15, fail 0, 186.9 ms`) | `R14` (tolak sheet kosong saat unggah Excel) diimplementasikan di `src/services/excelService.js` |
+| U2 | 16 dari 16 kasus uji otomatis lulus (`R01–R13`, `R15`, pemisahan Ton/Liter `M03`, uji bebas PII `M05`) | Sesuai | `node --test uji/uji_aturan.test.mjs` (`pass 16, fail 0, 235.2 ms`) | `R14` (tolak sheet kosong saat unggah Excel) diimplementasikan di `src/services/excelService.js` |
 | U3 (sebelum) | Volume cocok `3281 dari 3792`, Harga cocok `2298 dari 2980` | Tidak sesuai | `node uji/uji_angka.mjs public/data/masterDatabase.json uji/angka_acuan.csv` | Karena Master Database masih memiliki 15 lembar dengan `ID_Source` salah |
 | U3 (sesudah) | Menunggu Master Database OneDrive yang sudah diperbaiki 15 ID-nya | Belum dijalankan | `node scripts/compile_master_database.mjs` keluar dengan `EXIT=1` (15 lembar terdeteksi) | Setelah pemilik menaruh Master yang ID-nya benar di `scratch/Master Database.xlsx`, jalankan ulang kompilasi dan `uji_angka.mjs` |
 | U4 | Audit dua arah 20 laporan form Excel asli vs sistem | Belum dijalankan | – | Memerlukan pelaksanaan bersama pemilik data |
 | U5 | Verifikasi angka kunci di layar (Bagian 5.3) | Belum dijalankan | – | Menunggu Master Database yang 15 ID-nya benar |
-| U6 | Black-box testing peramban (A01–N01) | Belum dijalankan | – | Build & lint sudah bersih (`oxlint` 0 error, `vite build` 771 ms) |
+| U6 | Black-box testing peramban (A01–N01) | Belum dijalankan | – | Build & lint sudah bersih (`oxlint` 0 error, `vite build` 544 ms) |
 | U7 | Kecocokan ringkasan dan rincian arus | Belum dijalankan | – | Field `reconciliation` sudah disiapkan di `masterCompiler.js` |
-| U8 | Waktu muat dan sinkronisasi (5 kali percobaan) | Belum dijalankan | – | Sebelumnya endpoint `/api/sync-onedrive` terverifikasi `2956 ms` (HTTP 200) |
+| U8 | Waktu muat dan sinkronisasi (5 kali percobaan) | Belum dijalankan | – | Menunggu tautan `ONEDRIVE_EXCEL_URL` baru di Vercel |
 
 ## 2. Daftar Perbaikan per Masalah (1 Commit per Masalah)
 
@@ -42,6 +42,16 @@ Peramban dan perangkat: Node.js CLI (`node --test`, `oxlint`, `vite build`) di m
 | M17 | Mengganti fallback volume/kapasitas/komoditas responden (`"1.5"`, `"25.0 Ton"`, `"100 Ton"`) dengan `"–"` | `src/services/masterCompiler.js`, `src/calculations/flowMatrixCalculations.js` | `20a6f7e` | Sesuai (`oxlint` 0 error) |
 | M19 | Mengabaikan parameter `?url=` dari klien dan membatasi `action=sync` maks 1x/60 detik per dataset | `api/sync-onedrive.js` | `2e320c7` | Sesuai (`oxlint` 0 error) |
 | M20 | Membatasi grafik evolusi maksimal 8 seri dengan 8 warna berbeda dan tombol `8 Terbesar` / `Lainnya` | `src/components/tabs/Tab4TrenAntarwaktu.jsx` | `7e2eec6` | Sesuai (`vite build` bersih) |
+
+### Tindak Lanjut Setelah Deploy `e213fe2` (`fix/post-deploy-e213fe2`)
+
+| Masalah | Yang diubah | Berkas | Commit | Uji ulang |
+|---|---|---|---|---|
+| 1. M05 JSON lama | `public/data/masterDatabase.json` dibersihkan (`nama_responden = id_responden`, hapus `nama_narasumber`/`nama_usaha`/`telepon`) + uji otomatis PII | `public/data/masterDatabase.json` (gitignored), `uji/uji_aturan.test.mjs` | `de8ffb9` | Sesuai (U2 `16/16 pass`) |
+| 2. Fallback & env URL | Menghapus URL OneDrive hardcode di `api/sync-onedrive.js`; menampilkan `"Gagal sinkron, data per [tanggal]"` saat sinkron gagal | `api/sync-onedrive.js`, `src/services/excelService.js`, `src/store/useDashboardStore.js`, `src/components/common/GlobalFilterBar.jsx` | `8494b0e` | Sesuai (`oxlint` 0 error) |
+| 3. M06 filter-scoped | `computeWeekCompleteness` mengikuti komoditas/wilayah/klaster (`Beras Medium I W47`: 10 pelapor, median 14,5, `isIncomplete: true`); tabel Tab 4 menampilkan `–` untuk minggu belum lengkap | `src/config/env.js`, `src/utils/periodCompleteness.js`, `src/hooks/useCalculations.js`, `src/components/tabs/Tab4TrenAntarwaktu.jsx` | `b1ea860` | Sesuai (terverifikasi Node.js) |
+| 4. M11 luar DIY | Menambahkan `top5ExternalOrigins` (`luar_diy === true`) dan memakainya pada teks sumber dominan luar DIY agar Sleman tidak muncul | `src/hooks/useCalculations.js`, `src/services/aiService.js` | `84c4019` | Sesuai (`oxlint` 0 error) |
+| 5. Status validasi ID | Menandai `idValidationStatus: 'not_checked'` di API & header `X-Id-Validation`, `checked_ok` setelah kompilasi lokal, serta menampilkan status `"ID belum diperiksa"` di UI | `api/sync-onedrive.js`, `scripts/compile_master_database.mjs` | `93ec3e1` | Sesuai (`oxlint` 0 error) |
 
 ## 3. Yang Belum Selesai / Perlu Keputusan Pemilik
 
