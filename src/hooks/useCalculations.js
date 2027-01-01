@@ -9,6 +9,7 @@
 import { useMemo } from 'react';
 import { useDashboardStore } from '../store/useDashboardStore';
 import { REF_KALENDER, REF_KOMODITAS } from '../data/seedData.js';
+import { computeWeekCompleteness } from '../utils/periodCompleteness.js';
 import {
   calculateVolumeMasuk,
   calculateVolumeKeluar,
@@ -205,16 +206,26 @@ export function useCalculations(options = {}) {
     const currentMetrics = getMetricsObject(currRows, jumlahPeriode);
     const prevMetrics    = getMetricsObject(prevRows, 1);
 
+    // M06: deteksi minggu belum lengkap (< 80% median 8 minggu sebelumnya)
+    const weekCompleteness = computeWeekCompleteness(rawRingkasan, data?.REF_KALENDER || REF_KALENDER);
+    const activeIncomplete = periodeArray.length === 1
+      ? Boolean(weekCompleteness.byPeriod[periodeArray[0]]?.isIncomplete)
+      : false;
+    const activeReporterInfo = periodeArray.length === 1
+      ? weekCompleteness.byPeriod[periodeArray[0]] || null
+      : null;
+
     const deltas = {
-      volMasukDelta:       calculateDeltaPct(currentMetrics.volMasuk, prevMetrics.volMasuk),
-      volKeluarDelta:      calculateDeltaPct(currentMetrics.volKeluar, prevMetrics.volKeluar),
-      neracaDelta:         Number((currentMetrics.neracaBersih - prevMetrics.neracaBersih).toFixed(2)),
-      hargaJualDelta:      calculateDeltaPct(currentMetrics.avgHargaJual, prevMetrics.avgHargaJual),
-      hargaBeliDelta:      calculateDeltaPct(currentMetrics.avgHargaBeli, prevMetrics.avgHargaBeli),
-      marginDelta:         Number((currentMetrics.marginPct - prevMetrics.marginPct).toFixed(1)), // Dalam poin persentase (p.p.)
+      volMasukDelta:       (isMultiPeriode || activeIncomplete) ? null : calculateDeltaPct(currentMetrics.volMasuk, prevMetrics.volMasuk),
+      volKeluarDelta:      (isMultiPeriode || activeIncomplete) ? null : calculateDeltaPct(currentMetrics.volKeluar, prevMetrics.volKeluar),
+      neracaDelta:         (isMultiPeriode || activeIncomplete) ? null : Number((currentMetrics.neracaBersih - prevMetrics.neracaBersih).toFixed(2)),
+      hargaJualDelta:      (isMultiPeriode || activeIncomplete) ? null : calculateDeltaPct(currentMetrics.avgHargaJual, prevMetrics.avgHargaJual),
+      hargaBeliDelta:      (isMultiPeriode || activeIncomplete) ? null : calculateDeltaPct(currentMetrics.avgHargaBeli, prevMetrics.avgHargaBeli),
+      marginDelta:         (isMultiPeriode || activeIncomplete) ? null : Number((currentMetrics.marginPct - prevMetrics.marginPct).toFixed(1)), // Dalam poin persentase (p.p.)
       isMultiPeriodeDelta: isMultiPeriode,
-      // false = tidak ada minggu pembanding → UI menampilkan "–", bukan 0%
-      hasPrev:             prevRows.length > 0 && prevMetrics.volMasuk > 0,
+      isIncompleteWeek:    activeIncomplete,
+      // false = tidak ada minggu pembanding / multi-periode / belum lengkap → UI menampilkan "–", bukan 0%
+      hasPrev:             !isMultiPeriode && !activeIncomplete && prevRows.length > 0 && prevMetrics.volMasuk > 0,
     };
 
     // ─────────────────────────────────────────────────────────────────
@@ -402,6 +413,10 @@ export function useCalculations(options = {}) {
       availablePeriodeIds,
       availableKomoditasNames,
       availableKabKota,
+      // M06: kelengkapan data mingguan
+      weekCompleteness,
+      activeReporterInfo,
+      isIncompleteWeek: activeIncomplete,
     };
   }, [
     data, ewsDatabase,

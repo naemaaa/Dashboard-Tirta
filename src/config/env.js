@@ -63,6 +63,9 @@ export const EWS_ALPS_CACHE_KEY = 'dashboard_komoditas_diy_ews_alps_v2';
 export const EWS_CACHE_KEY      = 'dashboard_komoditas_diy_ews_v3';
 export const FETCH_TIMEOUT_MS   = 90000;       // 90 detik timeout fetch untuk kompilasi live OneDrive
 export const UNLOCK_SESSION_MS  = 30 * 60 * 1000; // 30 menit session respondent
+// M06: Ambang minggu dianggap "Data belum lengkap" jika jumlah pelapor < 80% median 8 minggu sebelumnya.
+// Usulan — perlu konfirmasi pemilik data.
+export const INCOMPLETE_WEEK_RATIO = 0.8;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // VERCEL SERVERLESS API ENDPOINTS

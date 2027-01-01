@@ -32,7 +32,7 @@ export function GlobalFilterBar({ showBadge = true, title = null, subtitle = nul
     resetFilters
   } = useDashboardStore();
 
-  const { currentMetrics, isMultiPeriode, jumlahPeriode, dominantUnit, availablePeriodeIds } = useCalculations();
+  const { currentMetrics, isMultiPeriode, jumlahPeriode, dominantUnit, availablePeriodeIds, activeReporterInfo, isIncompleteWeek } = useCalculations();
 
   const [periodeDropdownOpen, setPeriodeDropdownOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -244,6 +244,27 @@ export function GlobalFilterBar({ showBadge = true, title = null, subtitle = nul
         </button>
 
       </div>
+
+      {/* M06: Banner minggu belum lengkap + jumlah pelapor */}
+      {isIncompleteWeek && activeReporterInfo && (
+        <div className="bg-[#FFFAEB] border border-[#FEC84B] rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-[#B54708]">
+          <div className="flex items-center gap-2">
+            <span>⚠️</span>
+            <span>
+              <strong>Data belum lengkap:</strong> Baru <strong>{activeReporterInfo.reporterCount} pelapor</strong> mengisi minggu ini
+              (median 8 minggu sebelumnya: {activeReporterInfo.medianPrev8} pelapor, batas {activeReporterInfo.threshold}).
+              Perubahan mingguan ditampilkan sebagai “–”.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Info jumlah pelapor minggu tunggal lengkap */}
+      {!isMultiPeriode && !isIncompleteWeek && activeReporterInfo && (
+        <div className="text-[11px] text-[#64748B] px-1">
+          Cakupan pelapor minggu ini: <strong className="text-[#334155]">{activeReporterInfo.reporterCount} responden aktif</strong>
+        </div>
+      )}
 
       {/* Multi-periode disclaimer banner */}
       {isMultiPeriode && (

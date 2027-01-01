@@ -23,6 +23,7 @@ const EMPTY_DATASET = {
   quality_issues: [],
 };
 import { UNLOCK_SESSION_MS } from '../config/env.js';
+import { computeWeekCompleteness } from '../utils/periodCompleteness.js';
 
 const DEFAULT_KOMODITAS = REF_KOMODITAS[0].nama_komoditas;
 const DEFAULT_PERIODE    = REF_KALENDER[REF_KALENDER.length - 1].id_periode;
@@ -30,16 +31,12 @@ const DEFAULT_WILAYAH    = 'Semua Wilayah DIY';
 const DEFAULT_KLASTER    = 'semua';
 
 /**
- * Periode terakhir yang BENAR-BENAR sudah terisi data (volume > 0).
- * Minggu yang belum ada di database / baru berisi baris kosong tidak dihitung.
+ * M06: Periode terakhir yang LENGKAP (jumlah pelapor >= 80% median 8 minggu sebelumnya).
+ * Minggu yang belum lengkap tidak dipilih sebagai default saat dashboard dibuka.
  */
 function pickLatestPeriode(data) {
-  const withVolume = new Set(
-    (data?.laporan_ringkasan || [])
-      .filter(r => !r.is_deleted && (Number(r.volume_ton) > 0 || Number(r.volume_liter) > 0))
-      .map(r => r.id_periode)
-  );
-  return [...(data?.REF_KALENDER || [])].reverse().find(k => withVolume.has(k.id_periode)) || null;
+  const { latestComplete } = computeWeekCompleteness(data?.laporan_ringkasan || [], data?.REF_KALENDER || []);
+  return latestComplete;
 }
 
 // Session timer reference for respondent unlock auto-expiry
