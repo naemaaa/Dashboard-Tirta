@@ -179,7 +179,7 @@ export function calculateTab3ScatterData(priceMatrix = [], butterflyData = []) {
       hargaBeli: p?.avgBeliAll || 0,
       hargaJual: p?.avgJualAll || 0,
       marginPct: p?.avgMarginPct || 0,
-      volume: b?.volMasuk || 10,
+      volume: b?.volMasuk ?? 0,
     };
   });
 }
