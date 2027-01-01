@@ -268,21 +268,23 @@ export function calculateDisparitasRelatifPct(regionPrices = [], avgDiyJual = 0)
  * 6. Wilayah Harga Tertinggi
  */
 export function calculateWilayahHargaTertinggi(regionPrices = []) {
-  if (!regionPrices || regionPrices.length === 0) return 'Kota Yogyakarta';
-  const sorted = [...regionPrices].sort((a, b) => b.hargaJual - a.hargaJual);
-  return sorted[0]?.wilayah || 'Kota Yogyakarta';
+  const valid = (regionPrices || []).filter(r => r && r.hargaJual > 0);
+  if (valid.length === 0) return '–';
+  const sorted = [...valid].sort((a, b) => b.hargaJual - a.hargaJual);
+  return sorted[0]?.wilayah || '–';
 }
 
 /**
  * 7. Komoditas & Nilai Margin Tertinggi
  */
 export function calculateKomoditasMarginTertinggi(priceMatrix = []) {
-  if (!priceMatrix || priceMatrix.length === 0) return { komoditas: 'Bawang Merah', marginRp: 0, marginPct: 0 };
-  const sorted = [...priceMatrix].sort((a, b) => b.avgMarginPct - a.avgMarginPct);
+  const valid = (priceMatrix || []).filter(r => r && r.avgJualAll > 0);
+  if (valid.length === 0) return { komoditas: '–', marginRp: null, marginPct: null };
+  const sorted = [...valid].sort((a, b) => b.avgMarginPct - a.avgMarginPct);
   return {
-    komoditas: sorted[0]?.komoditas || 'Bawang Merah',
-    marginRp: sorted[0]?.avgMarginRp || 0,
-    marginPct: sorted[0]?.avgMarginPct || 0
+    komoditas: sorted[0]?.komoditas || '–',
+    marginRp: sorted[0]?.avgMarginRp ?? null,
+    marginPct: sorted[0]?.avgMarginPct ?? null
   };
 }
 
