@@ -20,6 +20,13 @@ const _memCache = {
   ews_alps: null,
   ews_hubungan: null,
 };
+// M19: batasi panggilan action=sync (maks 1x per 60 detik per dataset)
+const SYNC_COOLDOWN_MS = 60 * 1000;
+const _lastForcedSyncAt = {
+  master: 0,
+  ews_alps: 0,
+  ews_hubungan: 0,
+};
 
 function sendCompressedJson(req, res, jsonString, prebuiltGzip = null, sourceHeader = 'onedrive_live_compiled') {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -111,16 +118,23 @@ export default async function handler(req, res) {
   const dbParam = req.query?.db;
   const isEwsAlps = dbParam === 'ews_alps';
   const isEwsHubungan = dbParam === 'ews' || dbParam === 'harga_arus';
-  const forceSync = req.query?.action === 'sync';
+  const requestedSync = req.query?.action === 'sync';
   const cacheKey = isEwsAlps ? 'ews_alps' : isEwsHubungan ? 'ews_hubungan' : 'master';
 
-  const oneDriveUrl =
-    req.query?.url ||
-    (isEwsAlps
-      ? (process.env.VITE_ONEDRIVE_EWS_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQAMDh9u-137Q7cGzN_Lr-Y6AQXyHpEbl1qAq2ow_4yne_k?e=M3kKsn')
-      : isEwsHubungan
-      ? (process.env.VITE_ONEDRIVE_HARGA_ARUS_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQCyJrPPrgQnSoxn3iqtZcvYAZu6P0BlyGGmzpyx5rjIlu4?e=QRx7I9')
-      : (process.env.ONEDRIVE_EXCEL_URL || process.env.VITE_ONEDRIVE_MASTER_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQCdNxmxmw1dQJNhiEWiOvOPAUMNVvmVa5NbtHLSnE2LAoA?e=awmD8v'));
+  const now = Date.now();
+  const canForceSync = requestedSync && (now - _lastForcedSyncAt[cacheKey] >= SYNC_COOLDOWN_MS);
+  if (requestedSync && !canForceSync) {
+    res.setHeader('X-Sync-Throttled', 'true');
+  }
+  const forceSync = canForceSync;
+  if (forceSync) _lastForcedSyncAt[cacheKey] = now;
+
+  // M19: abaikan parameter req.query.url agar alamat unduhan tidak dapat diganti oleh pihak luar
+  const oneDriveUrl = isEwsAlps
+    ? (process.env.VITE_ONEDRIVE_EWS_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQAMDh9u-137Q7cGzN_Lr-Y6AQXyHpEbl1qAq2ow_4yne_k?e=M3kKsn')
+    : isEwsHubungan
+    ? (process.env.VITE_ONEDRIVE_HARGA_ARUS_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQCyJrPPrgQnSoxn3iqtZcvYAZu6P0BlyGGmzpyx5rjIlu4?e=QRx7I9')
+    : (process.env.ONEDRIVE_EXCEL_URL || process.env.VITE_ONEDRIVE_MASTER_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQCdNxmxmw1dQJNhiEWiOvOPAUMNVvmVa5NbtHLSnE2LAoA?e=awmD8v');
 
   const staticEntry = !_memCache[cacheKey] ? readStaticEntry(cacheKey) : null;
   const baselineMeta = forceSync ? null : (_memCache[cacheKey]?.meta || staticEntry?.meta || null);
