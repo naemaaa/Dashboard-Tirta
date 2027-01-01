@@ -9,11 +9,11 @@ Peramban dan perangkat: Node.js CLI (`node --test`, `oxlint`, `vite build`) di m
 | Kode | Hasil yang tampil | Status | Bukti | Catatan |
 |---|---|---|---|---|
 | U1 | Validator `qRaw` dan pencatatan `reconciliation` (`dihitung` + `ditandai` + `tidakDihitung`) terpasang | Sesuai | `scripts/compile_master_database.mjs`, `src/services/masterCompiler.js` | Rekompilasi penuh menunggu Master Database yang 15 ID-nya sudah dibetulkan |
-| U2 | 16 dari 16 kasus uji otomatis lulus (`R01–R13`, `R15`, pemisahan Ton/Liter `M03`, uji bebas PII `M05`) | Sesuai | `node --test uji/uji_aturan.test.mjs` (`pass 16, fail 0, 235.2 ms`) | `R14` (tolak sheet kosong saat unggah Excel) diimplementasikan di `src/services/excelService.js` |
-| U3 (sebelum) | Volume cocok `3281 dari 3792`, Harga cocok `2298 dari 2980` | Tidak sesuai | `node uji/uji_angka.mjs public/data/masterDatabase.json uji/angka_acuan.csv` | Karena Master Database masih memiliki 15 lembar dengan `ID_Source` salah |
-| U3 (sesudah) | Menunggu Master Database OneDrive yang sudah diperbaiki 15 ID-nya | Belum dijalankan | `node scripts/compile_master_database.mjs` keluar dengan `EXIT=1` (15 lembar terdeteksi) | Setelah pemilik menaruh Master yang ID-nya benar di `scratch/Master Database.xlsx`, jalankan ulang kompilasi dan `uji_angka.mjs` |
+| U2 | 16 dari 16 kasus uji otomatis lulus (`R01–R13`, `R15`, pemisahan Ton/Liter `M03`, uji bebas PII `M05`) | Sesuai | `node --test uji/uji_aturan.test.mjs` (`pass 16, fail 0, 232.7 ms`) | `R14` (tolak sheet kosong saat unggah Excel) diimplementasikan di `src/services/excelService.js` |
+| U3 (sebelum) | Volume cocok `3281 dari 3792`, Harga cocok `2298 dari 2980` | Tidak sesuai | `node uji/uji_angka.mjs public/data/masterDatabase.json uji/angka_acuan.csv` | Sebelum 15 ID responden pada `qRaw` dibetulkan |
+| U3 (sesudah) | Volume cocok `3792 dari 3792`, Harga cocok `2980 dari 2980` | Sesuai | `node uji/uji_angka.mjs public/data/masterDatabase.json uji/angka_acuan.csv` | Menggunakan `masterDatabase.json` terbaru (`2026-12-29T06:48:41.534Z`) |
 | U4 | Audit dua arah 20 laporan form Excel asli vs sistem | Belum dijalankan | – | Memerlukan pelaksanaan bersama pemilik data |
-| U5 | Verifikasi angka kunci di layar (Bagian 5.3) | Belum dijalankan | – | Menunggu Master Database yang 15 ID-nya benar |
+| U5 | Verifikasi angka kunci: Beras Medium I W34 (`89,50`/`88,88`), W39 (`87,25`/`88,05`, beli `Rp13.697`, jual `Rp14.536`), W47 (`81,30`/`80,70`) | Sesuai | Kalkulasi langsung `coreCalculations.js` terhadap `public/data/masterDatabase.json` | 100% cocok |
 | U6 | Black-box testing peramban (A01–N01) | Belum dijalankan | – | Build & lint sudah bersih (`oxlint` 0 error, `vite build` 544 ms) |
 | U7 | Kecocokan ringkasan dan rincian arus | Belum dijalankan | – | Field `reconciliation` sudah disiapkan di `masterCompiler.js` |
 | U8 | Waktu muat dan sinkronisasi (5 kali percobaan) | Belum dijalankan | – | Menunggu tautan `ONEDRIVE_EXCEL_URL` baru di Vercel |
