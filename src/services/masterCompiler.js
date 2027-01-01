@@ -244,7 +244,7 @@ export function compileWorkbook(wb, refs) {
         prof.satuan_dasar = komRef.satuan_dasar || 'Ton';
       }
     }
-    const resolvedNama = prof?.nama_usaha || row.nama_responden || idResp;
+    const resolvedNama = idResp; // M05: jangan ekspos nama usaha/narasumber di JSON publik
 
     const base = {
       id_periode: pid,
@@ -329,7 +329,7 @@ export function compileWorkbook(wb, refs) {
       id_kab_kota: wilRef.id_kab_kota,
       kab_kota: wilRef.nama_kab_kota,
       id_responden: idResp || undefined,
-      nama_responden: prof?.nama_usaha || idResp || undefined,
+      nama_responden: idResp || undefined,
       tipe_responden: tipeResponden,
       daerah_asal: asal,
       volume_ton: isLiquid ? 0 : normVol,
@@ -381,7 +381,7 @@ export function compileWorkbook(wb, refs) {
       id_kab_kota: wilRef.id_kab_kota,
       kab_kota: wilRef.nama_kab_kota,
       id_responden: idResp || undefined,
-      nama_responden: prof?.nama_usaha || idResp || undefined,
+      nama_responden: idResp || undefined,
       tipe_responden: tipeResponden,
       daerah_tujuan: tujuan,
       volume_ton: isLiquid ? 0 : normVol,
@@ -413,15 +413,16 @@ export function compileWorkbook(wb, refs) {
     compiledRespondents.push({
       uid: `${prof.id_responden}_${prof.tipe_key === 'produsen' ? 'PR' : 'PB'}`,
       id_responden: prof.id_responden,
-      nama_responden: prof.nama_usaha || prof.nama_narasumber || `${prof.tipe_responden} ${prof.id_responden}`,
-      nama_narasumber: prof.nama_narasumber || '',
+      nama_responden: prof.id_responden,
       tipe_responden: prof.tipe_responden,
       kabupaten: kabName,
       komoditas_utama: komUtama,
       komoditas_list: komList.length > 0 ? komList : [komUtama],
       status: 'Aktif',
       status_laporan: 'Aktif Melapor',
-      volume_mingguan: `${avgWeeklyVol > 0 ? avgWeeklyVol.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '1.5'} ${prof.satuan_dasar}`,
+      volume_mingguan: avgWeeklyVol > 0
+        ? `${avgWeeklyVol.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${prof.satuan_dasar}`
+        : '–', // M17: jangan tulis "1.5" saat tanpa volume
       latitude: Number(((wilObj?.latitude || -7.797) + latJitter).toFixed(5)),
       longitude: Number(((wilObj?.longitude || 110.37) + lngJitter).toFixed(5)),
       alamat: `${kabName}, D.I. Yogyakarta`,

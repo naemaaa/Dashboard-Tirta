@@ -36,6 +36,34 @@ function sendCompressedJson(req, res, jsonString, prebuiltGzip = null, sourceHea
   return res.status(200).send(jsonString);
 }
 
+// M05: pastikan nama usaha dan nama narasumber tidak pernah terkirim lewat API
+function sanitizeDatasetPII(dataset) {
+  if (!dataset || typeof dataset !== 'object') return dataset;
+  const anonymizeRows = (rows) => Array.isArray(rows)
+    ? rows.map((r) => {
+        if (!r || typeof r !== 'object') return r;
+        const { nama_narasumber: _nn, nama_usaha: _nu, alamat: _al, telepon: _tl, ...rest } = r;
+        if (rest.id_responden && rest.nama_responden) {
+          rest.nama_responden = rest.id_responden;
+        }
+        return rest;
+      })
+    : rows;
+
+  return {
+    ...dataset,
+    laporan_ringkasan: anonymizeRows(dataset.laporan_ringkasan),
+    arus_masuk: anonymizeRows(dataset.arus_masuk),
+    arus_keluar: anonymizeRows(dataset.arus_keluar),
+    respondents: Array.isArray(dataset.respondents)
+      ? dataset.respondents.map((r) => {
+          const { nama_narasumber: _nn, nama_usaha: _nu, telepon: _tl, ...rest } = r || {};
+          return { ...rest, nama_responden: rest.id_responden || rest.uid || 'Responden' };
+        })
+      : dataset.respondents,
+  };
+}
+
 function readStaticEntry(cacheKey) {
   const filename =
     cacheKey === 'ews_alps'
@@ -45,11 +73,14 @@ function readStaticEntry(cacheKey) {
       : 'masterDatabase.json';
   const jsonPath = path.join(process.cwd(), 'public', 'data', filename);
   if (!fs.existsSync(jsonPath)) return null;
-  const rawJson = fs.readFileSync(jsonPath, 'utf-8');
+  let rawJson = fs.readFileSync(jsonPath, 'utf-8');
   let parsedMeta = null;
   try {
     const parsed = JSON.parse(rawJson);
     parsedMeta = parsed?.meta || null;
+    if (cacheKey === 'master') {
+      rawJson = JSON.stringify(sanitizeDatasetPII(parsed));
+    }
   } catch {
     parsedMeta = null;
   }

@@ -441,12 +441,13 @@ export class ExcelService {
     result.laporan_ringkasan = this.normalizeLaporanRingkasan(rawRingkasan, komoditasRefForNorm);
 
 
-    // Build respondents list
+    // Build respondents list (M05: kode responden saja, tanpa nama usaha/narasumber)
     const respondents = [];
     profilPB.forEach((pb, idx) => {
+      const id = pb.id_responden || `PB00${idx + 1}`;
       respondents.push({
-        id_responden: pb.id_responden || `PB00${idx + 1}`,
-        nama_responden: pb.nama_usaha || pb.nama_narasumber || `Pedagang Besar ${idx + 1}`,
+        id_responden: id,
+        nama_responden: id,
         tipe_responden: 'Pedagang Besar',
         kabupaten: pb.kab_kota || 'Kab. Sleman',
         status: 'Aktif'
@@ -454,9 +455,10 @@ export class ExcelService {
     });
 
     profilProdusen.forEach((prod, idx) => {
+      const id = prod.id_responden || `PR00${idx + 1}`;
       respondents.push({
-        id_responden: prod.id_responden || `PR00${idx + 1}`,
-        nama_responden: prod.nama_produsen || prod.nama_narasumber || `Produsen ${idx + 1}`,
+        id_responden: id,
+        nama_responden: id,
         tipe_responden: 'Produsen',
         kabupaten: prod.kab_kota || 'Kab. Bantul',
         status: 'Aktif'
