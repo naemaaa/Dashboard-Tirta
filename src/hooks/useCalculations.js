@@ -211,8 +211,17 @@ export function useCalculations(options = {}) {
     const currentMetrics = getMetricsObject(currRows, jumlahPeriode);
     const prevMetrics    = getMetricsObject(prevRows, 1);
 
-    // M06: deteksi minggu belum lengkap (< 80% median 8 minggu sebelumnya)
-    const weekCompleteness = computeWeekCompleteness(rawRingkasan, data?.REF_KALENDER || REF_KALENDER);
+    // M06: deteksi minggu belum lengkap (< 80% median 8 minggu sebelumnya) sesuai filter aktif
+    const weekCompleteness = computeWeekCompleteness(
+      rawRingkasan,
+      data?.REF_KALENDER || REF_KALENDER,
+      undefined,
+      {
+        komoditas: isAllKomoditas ? null : selectedKomoditas,
+        wilayah: selectedWilayah,
+        klaster: selectedKlaster,
+      }
+    );
     const activeIncomplete = periodeArray.length === 1
       ? Boolean(weekCompleteness.byPeriod[periodeArray[0]]?.isIncomplete)
       : false;

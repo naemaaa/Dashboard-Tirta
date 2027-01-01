@@ -88,6 +88,7 @@ function Tab4TrenAntarwaktuContent() {
     dominantUnit,
     isMultiPeriode,
     jumlahPeriode,
+    weekCompleteness,
   } = calculations || {};
 
   const unitLabel = dominantUnit === 'Mixed' ? 'Ton / Liter' : (dominantUnit || 'Ton');
@@ -127,17 +128,19 @@ function Tab4TrenAntarwaktuContent() {
   const historicalTrendsWithDeltas = useMemo(() => {
     return (historicalTrends || []).map((curr, idx, arr) => {
       const prev = idx > 0 ? arr[idx - 1] : null;
-      const volMasukDelta = prev && prev.volMasuk > 0 ? ((curr.volMasuk - prev.volMasuk) / prev.volMasuk) * 100 : 0;
-      const volKeluarDelta = prev && prev.volKeluar > 0 ? ((curr.volKeluar - prev.volKeluar) / prev.volKeluar) * 100 : 0;
-      const hargaJualDelta = prev && prev.hargaJual > 0 ? ((curr.hargaJual - prev.hargaJual) / prev.hargaJual) * 100 : 0;
+      const isIncomplete = Boolean(weekCompleteness?.byPeriod?.[curr.id_periode]?.isIncomplete);
+      const volMasukDelta = (!isIncomplete && prev && prev.volMasuk > 0) ? ((curr.volMasuk - prev.volMasuk) / prev.volMasuk) * 100 : null;
+      const volKeluarDelta = (!isIncomplete && prev && prev.volKeluar > 0) ? ((curr.volKeluar - prev.volKeluar) / prev.volKeluar) * 100 : null;
+      const hargaJualDelta = (!isIncomplete && prev && prev.hargaJual > 0 && curr.hargaJual > 0) ? ((curr.hargaJual - prev.hargaJual) / prev.hargaJual) * 100 : null;
       return {
         ...curr,
+        isIncomplete,
         volMasukDelta,
         volKeluarDelta,
         hargaJualDelta
       };
     });
-  }, [historicalTrends]);
+  }, [historicalTrends, weekCompleteness]);
 
   // Compute peak inflow period for actionable insight
   const peakPoint = useMemo(() => {
@@ -438,27 +441,34 @@ function Tab4TrenAntarwaktuContent() {
               </thead>
               <tbody className="divide-y divide-[#F1F5F9] bg-white text-[10.5px]">
                 {[...historicalTrendsWithDeltas].reverse().map((row) => {
-                  const isMasukPos = row.volMasukDelta >= 0;
-                  const isKeluarPos = row.volKeluarDelta >= 0;
-                  const isHargaPos = row.hargaJualDelta >= 0;
+                  const isMasukPos = (row.volMasukDelta ?? 0) >= 0;
+                  const isKeluarPos = (row.volKeluarDelta ?? 0) >= 0;
+                  const isHargaPos = (row.hargaJualDelta ?? 0) >= 0;
                   return (
                     <tr key={row.id_periode} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="px-3 py-2 font-bold text-[#101828] sticky left-0 bg-white z-10 border-r border-[#F1F5F9]">{row.id_periode}</td>
+                      <td className="px-3 py-2 font-bold text-[#101828] sticky left-0 bg-white z-10 border-r border-[#F1F5F9]">
+                        {row.id_periode}
+                        {row.isIncomplete && (
+                          <span className="ml-1.5 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                            Belum lengkap
+                          </span>
+                        )}
+                      </td>
                       <td className="px-3 py-2 text-right font-mono text-[#334155]">{formatDecimal(row.volMasuk, 2)}</td>
-                      <td className={`px-3 py-2 text-right font-mono font-bold ${isMasukPos ? 'text-emerald-600' : 'text-rose-600'}`}>
-                        {row.volMasukDelta !== 0 ? `${isMasukPos ? '+' : ''}${formatDecimal(row.volMasukDelta, 1)}%` : '—'}
+                      <td className={`px-3 py-2 text-right font-mono font-bold ${row.volMasukDelta === null ? 'text-[#94A3B8]' : isMasukPos ? 'text-emerald-600' : 'text-rose-600'}`}>
+                        {row.volMasukDelta !== null ? `${isMasukPos ? '+' : ''}${formatDecimal(row.volMasukDelta, 1)}%` : '–'}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#334155]">{formatDecimal(row.volKeluar, 2)}</td>
-                      <td className={`px-3 py-2 text-right font-mono font-bold ${isKeluarPos ? 'text-[#0D9488]' : 'text-amber-600'}`}>
-                        {row.volKeluarDelta !== 0 ? `${isKeluarPos ? '+' : ''}${formatDecimal(row.volKeluarDelta, 1)}%` : '—'}
+                      <td className={`px-3 py-2 text-right font-mono font-bold ${row.volKeluarDelta === null ? 'text-[#94A3B8]' : isKeluarPos ? 'text-[#0D9488]' : 'text-amber-600'}`}>
+                        {row.volKeluarDelta !== null ? `${isKeluarPos ? '+' : ''}${formatDecimal(row.volKeluarDelta, 1)}%` : '–'}
                       </td>
                       <td className={`px-3 py-2 text-right font-mono font-bold ${row.neraca >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                         {row.neraca > 0 ? `+${formatDecimal(row.neraca, 2)}` : formatDecimal(row.neraca, 2)}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#64748B]">{formatRupiah(row.hargaBeli)}</td>
                       <td className="px-3 py-2 text-right font-mono text-[#101828]">{formatRupiah(row.hargaJual)}</td>
-                      <td className={`px-3 py-2 text-right font-mono font-bold ${isHargaPos ? 'text-amber-600' : 'text-emerald-600'}`}>
-                        {row.hargaJualDelta !== 0 ? `${isHargaPos ? '+' : ''}${formatDecimal(row.hargaJualDelta, 1)}%` : '—'}
+                      <td className={`px-3 py-2 text-right font-mono font-bold ${row.hargaJualDelta === null ? 'text-[#94A3B8]' : isHargaPos ? 'text-amber-600' : 'text-emerald-600'}`}>
+                        {row.hargaJualDelta !== null ? `${isHargaPos ? '+' : ''}${formatDecimal(row.hargaJualDelta, 1)}%` : '–'}
                       </td>
                       <td className="px-3 py-2 text-right font-mono font-bold text-[#1D4ED8]">{formatPercent(row.marginPct, 1)}</td>
                     </tr>

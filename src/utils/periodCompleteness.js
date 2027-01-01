@@ -1,7 +1,13 @@
 // M06: Deteksi minggu yang datanya belum lengkap berdasarkan jumlah pelapor unik per minggu.
+// Dihitung menurut komoditas, wilayah, dan jenis responden yang dipilih.
 // Minggu ditandai "Data belum lengkap" jika jumlah pelapor < INCOMPLETE_WEEK_RATIO (80%)
 // dari median 8 minggu sebelumnya.
 import { INCOMPLETE_WEEK_RATIO } from '../config/env.js';
+import {
+  matchKomoditasUnified,
+  matchWilayahUnified,
+  matchKlasterUnified,
+} from '../calculations/coreCalculations.js';
 
 function median(values = []) {
   if (values.length === 0) return 0;
@@ -10,10 +16,20 @@ function median(values = []) {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-export function computeWeekCompleteness(laporanRingkasan = [], refKalender = [], ratio = INCOMPLETE_WEEK_RATIO) {
+export function computeWeekCompleteness(
+  laporanRingkasan = [],
+  refKalender = [],
+  ratio = INCOMPLETE_WEEK_RATIO,
+  filters = null
+) {
   const reportersByPid = new Map();
   for (const r of laporanRingkasan) {
     if (!r || r.is_deleted || r.jenis_aliran !== 'vol_masuk_ton') continue;
+    if (filters) {
+      if (filters.komoditas && !matchKomoditasUnified(r.komoditas || r.id_komoditas, filters.komoditas)) continue;
+      if (filters.wilayah && !matchWilayahUnified(r.kab_kota || r.id_kab_kota, filters.wilayah)) continue;
+      if (filters.klaster && !matchKlasterUnified(r.tipe_responden, filters.klaster)) continue;
+    }
     const vol = r.satuan_dasar === 'Liter' ? (Number(r.volume_liter) || 0) : (Number(r.volume_ton) || 0);
     if (vol <= 0) continue;
     if (!reportersByPid.has(r.id_periode)) reportersByPid.set(r.id_periode, new Set());
