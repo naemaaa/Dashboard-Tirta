@@ -21,6 +21,37 @@ export { compileWorkbook };
  *  - Periode yang tidak cocok dengan REF_Kalender dibuang (bukan dilempar ke minggu terakhir).
  */
 
+/**
+ * M01: Validasi konsistensi ID_Source vs kode responden di akhir SourceSheet pada sheet qRaw.
+ * Dijalankan hanya di skrip lokal (bukan fungsi Vercel) karena qRaw sangat besar.
+ * @param {object} wb Workbook hasil XLSX.read
+ * @returns {Array<{sourceSheet: string, expectedId: string, writtenIds: string[]}>}
+ */
+export function validateQRawRespondentIds(wb) {
+  const sheet = wb?.Sheets?.['qRaw'];
+  if (!sheet) return [];
+  const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+  const mismatches = new Map();
+  for (const r of rows) {
+    const ss = String(r.SourceSheet || '').trim();
+    const id = String(r.ID_Source || '').trim();
+    if (!ss || !id) continue;
+    const match = ss.match(/([A-Za-z]+\d+)\s*$/);
+    if (!match) continue;
+    const expected = match[1];
+    if (expected.toUpperCase() !== id.toUpperCase()) {
+      const key = `${ss}|${expected}`;
+      if (!mismatches.has(key)) mismatches.set(key, { sourceSheet: ss, expectedId: expected, writtenSet: new Set() });
+      mismatches.get(key).writtenSet.add(id);
+    }
+  }
+  return Array.from(mismatches.values()).map(({ sourceSheet, expectedId, writtenSet }) => ({
+    sourceSheet,
+    expectedId,
+    writtenIds: [...writtenSet].sort(),
+  }));
+}
+
 async function compile() {
   const excelPath = path.resolve('scratch/Master Database.xlsx');
   if (!fs.existsSync(excelPath)) {
@@ -30,7 +61,19 @@ async function compile() {
   }
 
   console.log('Reading Excel:', excelPath);
-  const wb = XLSX.read(fs.readFileSync(excelPath), { type: 'buffer', sheets: MASTER_REQUIRED_SHEETS });
+  const wb = XLSX.read(fs.readFileSync(excelPath), { type: 'buffer', sheets: [...MASTER_REQUIRED_SHEETS, 'qRaw'] });
+
+  // M01: Hentikan kompilasi bila ada ID_Source di qRaw yang tidak cocok dengan nama lembar SourceSheet
+  const idMismatches = validateQRawRespondentIds(wb);
+  if (idMismatches.length > 0) {
+    console.error(`\n[M01] KOMPILASI DIHENTIKAN: Ditemukan ${idMismatches.length} lembar qRaw dengan ID_Source tidak cocok dengan SourceSheet:`);
+    idMismatches.forEach((m) => {
+      console.error(`  - ${m.sourceSheet} | seharusnya: ${m.expectedId} | tertulis: ${m.writtenIds.join(', ')}`);
+    });
+    console.error('\nPerbaiki ID responden pada Master Database OneDrive, segarkan query, lalu jalankan ulang kompilasi.');
+    process.exitCode = 1;
+    return;
+  }
 
   const seed = await import(pathToFileURL(path.resolve('src/data/seedData.js')).href + `?t=${Date.now()}`);
   const existingMaster = fs.existsSync('public/data/masterDatabase.json')
