@@ -28,11 +28,14 @@ const _lastForcedSyncAt = {
   ews_hubungan: 0,
 };
 
-function sendCompressedJson(req, res, jsonString, prebuiltGzip = null, sourceHeader = 'onedrive_live_compiled') {
+function sendCompressedJson(req, res, jsonString, prebuiltGzip = null, sourceHeader = 'onedrive_live_compiled', extraHeaders = {}) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('X-Data-Source', sourceHeader);
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Vary', 'Accept-Encoding');
+  for (const [k, v] of Object.entries(extraHeaders)) {
+    if (v !== undefined && v !== null && v !== '') res.setHeader(k, String(v));
+  }
 
   const acceptEncoding = String(req.headers['accept-encoding'] || '');
   if (acceptEncoding.includes('gzip')) {
@@ -129,17 +132,21 @@ export default async function handler(req, res) {
   const forceSync = canForceSync;
   if (forceSync) _lastForcedSyncAt[cacheKey] = now;
 
-  // M19: abaikan parameter req.query.url agar alamat unduhan tidak dapat diganti oleh pihak luar
+  // Item 2: baca tautan Master hanya dari environment variable (jangan ditulis di kode)
   const oneDriveUrl = isEwsAlps
-    ? (process.env.VITE_ONEDRIVE_EWS_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQAMDh9u-137Q7cGzN_Lr-Y6AQXyHpEbl1qAq2ow_4yne_k?e=M3kKsn')
+    ? (process.env.VITE_ONEDRIVE_EWS_URL || '')
     : isEwsHubungan
-    ? (process.env.VITE_ONEDRIVE_HARGA_ARUS_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQCyJrPPrgQnSoxn3iqtZcvYAZu6P0BlyGGmzpyx5rjIlu4?e=QRx7I9')
-    : (process.env.ONEDRIVE_EXCEL_URL || process.env.VITE_ONEDRIVE_MASTER_URL || 'https://1drv.ms/x/c/91bfd97920eb749f/IQCdNxmxmw1dQJNhiEWiOvOPAUMNVvmVa5NbtHLSnE2LAoA?e=awmD8v');
+    ? (process.env.VITE_ONEDRIVE_HARGA_ARUS_URL || '')
+    : (process.env.ONEDRIVE_EXCEL_URL || process.env.VITE_ONEDRIVE_MASTER_URL || '');
 
   const staticEntry = !_memCache[cacheKey] ? readStaticEntry(cacheKey) : null;
   const baselineMeta = forceSync ? null : (_memCache[cacheKey]?.meta || staticEntry?.meta || null);
 
+  let syncFailureReason = null;
   try {
+    if (!oneDriveUrl) {
+      throw new Error(`Environment variable URL OneDrive untuk ${cacheKey} belum diset`);
+    }
     // 1. Check OneDrive metadata (~200ms) & download only if newer or forceSync=true
     const dlResult = await downloadOneDriveExcel(oneDriveUrl, baselineMeta);
 
@@ -196,6 +203,7 @@ export default async function handler(req, res) {
       }
     }
   } catch (liveErr) {
+    syncFailureReason = liveErr.message;
     console.warn(`[API Sync OneDrive] Live OneDrive pull warning (${cacheKey}), falling back to cached/static:`, liveErr.message);
   }
 
@@ -206,7 +214,13 @@ export default async function handler(req, res) {
       res,
       _memCache[cacheKey].rawJson,
       _memCache[cacheKey].gzipBuffer,
-      'memory_cache_fallback'
+      'memory_cache_fallback',
+      {
+        'X-Sync-Status': 'failed',
+        'X-Data-Date': _memCache[cacheKey].meta?.sourceLastModified || _memCache[cacheKey].meta?.compiledAt || '',
+        'X-Id-Validation': _memCache[cacheKey].meta?.idValidationStatus || 'not_checked',
+        ...(syncFailureReason ? { 'X-Sync-Error': syncFailureReason.slice(0, 120) } : {}),
+      }
     );
   }
 
@@ -218,7 +232,12 @@ export default async function handler(req, res) {
       rawJson: fallbackStatic.rawJson,
       gzipBuffer: gz,
     };
-    return sendCompressedJson(req, res, fallbackStatic.rawJson, gz, 'static_json_fallback');
+    return sendCompressedJson(req, res, fallbackStatic.rawJson, gz, 'static_json_fallback', {
+      'X-Sync-Status': 'failed',
+      'X-Data-Date': fallbackStatic.meta?.sourceLastModified || fallbackStatic.meta?.compiledAt || '',
+      'X-Id-Validation': fallbackStatic.meta?.idValidationStatus || 'not_checked',
+      ...(syncFailureReason ? { 'X-Sync-Error': syncFailureReason.slice(0, 120) } : {}),
+    });
   }
 
   return res.status(404).json({ error: 'Dataset file not found' });

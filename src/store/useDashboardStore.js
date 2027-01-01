@@ -70,6 +70,9 @@ export const useDashboardStore = create((set, get) => ({
   // P5: null = belum loaded (UI menampilkan skeleton), string = timestamp valid
   lastSyncTime:         null,
   syncSource:           null,
+  syncFailed:           false,
+  syncDataDate:         null,
+  idValidationStatus:   'not_checked',
   tabRenderKey:         0, // used to force remount on tab change
 
   // Master Dataset 1: Arus Komoditas Master Database (kosong sampai data asli berhasil dimuat)
@@ -174,9 +177,12 @@ export const useDashboardStore = create((set, get) => ({
       ]);
       const alpsParsed = alpsResult?.data || null;
 
-      const { data, source, timestamp } = masterResult;
+      const { data, source, syncFailed = false, dataDate = null, idValidationStatus = 'not_checked' } = masterResult;
       const lastKal = pickLatestPeriode(data) || data.REF_KALENDER?.[data.REF_KALENDER.length - 1];
       const latestPeriode = lastKal?.id_periode || DEFAULT_PERIODE;
+      const formattedDataDate = dataDate
+        ? new Date(dataDate).toLocaleString('id-ID', { dateStyle: 'medium' })
+        : (lastKal?.label_singkat || 'tidak diketahui');
 
       const hargaArusParsed = hargaArusResult?.data || null;
       const ewsLatestWeek = hargaArusParsed?.meta?.lastPeriod || '2026-09-21';
@@ -199,10 +205,13 @@ export const useDashboardStore = create((set, get) => ({
         isLoading: false,
         // P5: hanya set lastSyncTime jika data berhasil dimuat, bukan hardcoded
         lastSyncTime: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ' WIB',
-        syncSource: source === 'cache'
+        syncFailed,
+        syncDataDate: formattedDataDate,
+        idValidationStatus: data?.meta?.idValidationStatus || idValidationStatus || 'not_checked',
+        syncSource: syncFailed
+          ? `Gagal sinkron, data per ${formattedDataDate}`
+          : source === 'cache'
           ? 'Cached Database'
-          : source === 'seed_fallback'
-          ? 'Mode Darurat (Offline Seed)'
           : `OneDrive Master (${lastKal?.label_singkat || lastKal?.nama_bulan || 'Terbaru'})`,
       });
     } catch (err) {

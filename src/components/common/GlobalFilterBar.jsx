@@ -29,7 +29,10 @@ export function GlobalFilterBar({ showBadge = true, title = null, subtitle = nul
     setSelectedKomoditas,
     setSelectedWilayah,
     setSelectedKlaster,
-    resetFilters
+    resetFilters,
+    syncFailed,
+    syncDataDate,
+    idValidationStatus
   } = useDashboardStore();
 
   const { currentMetrics, isMultiPeriode, jumlahPeriode, dominantUnit, availablePeriodeIds, activeReporterInfo, isIncompleteWeek } = useCalculations();
@@ -244,6 +247,21 @@ export function GlobalFilterBar({ showBadge = true, title = null, subtitle = nul
         </button>
 
       </div>
+
+      {/* Status sinkronisasi gagal & status validasi ID responden */}
+      {syncFailed && (
+        <div className="bg-[#FEF3F2] border border-[#FECDCA] rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-[#B42318]">
+          <span>
+            <strong>Gagal sinkron, data per {syncDataDate || '–'}.</strong> Server tidak dapat menarik file Master terbaru dari OneDrive.
+          </span>
+        </div>
+      )}
+
+      {idValidationStatus !== 'checked_ok' && (
+        <div className="text-[11px] text-[#B54708] px-1">
+          Status validasi ID responden: <strong>ID belum diperiksa</strong> (validasi penuh <code>qRaw</code> hanya dijalankan saat kompilasi lokal).
+        </div>
+      )}
 
       {/* M06: Banner minggu belum lengkap + jumlah pelapor */}
       {isIncompleteWeek && activeReporterInfo && (

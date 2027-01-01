@@ -117,18 +117,29 @@ export class ExcelService {
       if (apiRes.ok) {
         const contentType = apiRes.headers.get('content-type') || '';
         const sourceHeader = apiRes.headers.get('x-data-source') || 'onedrive_api_live';
+        const syncStatusHeader = apiRes.headers.get('x-sync-status') || '';
+        const syncFailed = syncStatusHeader === 'failed' || sourceHeader.includes('fallback');
+        const idValidationHeader = apiRes.headers.get('x-id-validation') || '';
         if (contentType.includes('spreadsheet') || contentType.includes('octet-stream')) {
           const buffer = await apiRes.arrayBuffer();
           const parsed = await this.parseExcelBuffer(buffer);
           this.cacheData(parsed);
-          return { data: parsed, source: sourceHeader, timestamp: new Date().toISOString() };
+          return { data: parsed, source: sourceHeader, syncFailed, dataDate: new Date().toISOString(), idValidationStatus: idValidationHeader || 'not_checked', timestamp: new Date().toISOString() };
         } else {
           const parsed = await apiRes.json();
           if (parsed && parsed.laporan_ringkasan && parsed.laporan_ringkasan.length > 0) {
             const { cleanedDataset } = cleanDataset(parsed);
             cleanedDataset.meta = parsed.meta || cleanedDataset.meta;
             this.cacheData(cleanedDataset);
-            return { data: cleanedDataset, source: sourceHeader, timestamp: parsed.meta?.compiledAt || new Date().toISOString() };
+            const dataDate = parsed.meta?.sourceLastModified || parsed.meta?.compiledAt || null;
+            return {
+              data: cleanedDataset,
+              source: sourceHeader,
+              syncFailed,
+              dataDate,
+              idValidationStatus: idValidationHeader || parsed.meta?.idValidationStatus || 'not_checked',
+              timestamp: parsed.meta?.compiledAt || new Date().toISOString()
+            };
           }
         }
       }
