@@ -78,18 +78,29 @@ export class AiNarrativeService {
     const topSurplus = sortedButterfly[0];
     const topDeficit = sortedButterfly[sortedButterfly.length - 1];
 
-    const card1Status = isSurplus ? 'Surplus Pasokan' : isDefisit ? 'Defisit Pasokan' : 'Seimbang';
-    const card1Color = isSurplus ? 'green' : isDefisit ? 'red' : 'amber';
+    const isIncomplete = Boolean(deltas?.isIncompleteWeek);
+    const hasData = (currentMetrics.volMasuk || 0) > 0 || (currentMetrics.volKeluar || 0) > 0;
+
+    const card1Status = !hasData
+      ? 'Belum cukup data'
+      : isIncomplete
+      ? 'Data belum lengkap'
+      : isSurplus ? 'Surplus Pasokan' : isDefisit ? 'Defisit Pasokan' : 'Seimbang';
+    const card1Color = (!hasData || isIncomplete) ? 'amber' : isSurplus ? 'green' : isDefisit ? 'red' : 'amber';
 
     const netVal = Math.abs(currentMetrics.neracaBersih || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const volInStr = (currentMetrics.volMasuk || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const volOutStr = (currentMetrics.volKeluar || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const deltaSign = (deltas?.volMasukDelta || 0) >= 0 ? '+' : '';
-    const deltaText = deltas?.hasPrev ? ` (${deltaSign}${(deltas?.volMasukDelta || 0).toFixed(1)}% WoW)` : '';
+    const deltaText = deltas?.hasPrev && deltas?.volMasukDelta != null ? ` (${deltaSign}${(deltas.volMasukDelta).toFixed(1)}% WoW)` : '';
 
     const variant = refreshCycle % 3;
     let card1Narrative = '';
-    if (selectedKomoditas && selectedKomoditas !== 'Semua' && selectedKomoditas !== 'Semua Komoditas') {
+    if (!hasData) {
+      card1Narrative = `Belum cukup data untuk komoditas ${komClean} di ${selectedWilayah} (${periodeText}). Tidak ada laporan volume pada pilihan filter saat ini.`;
+    } else if (isIncomplete) {
+      card1Narrative = `Data belum lengkap pada periode ${periodeText} untuk ${komClean} di ${selectedWilayah}. Sementara tercatat masuk ${volInStr} ${unitLabel} dan keluar ${volOutStr} ${unitLabel}; perbandingan mingguan tidak dihitung agar tidak terbaca sebagai penurunan.`;
+    } else if (selectedKomoditas && selectedKomoditas !== 'Semua' && selectedKomoditas !== 'Semua Komoditas') {
       if (variant === 1) {
         card1Narrative = `[Evaluasi Ketahanan Stok · ${periodeText}] Pada komoditas ${komClean} di ${selectedWilayah}, selisih neraca tercatat ${currentMetrics.neracaBersih >= 0 ? '+' : '-'}${netVal} ${unitLabel} (${currentMetrics.statusNeraca}) dari pasokan masuk ${volInStr} ${unitLabel} dan distribusi keluar ${volOutStr} ${unitLabel}. Posisi stok akhir pedagang tercatat ${(currentMetrics.stokAkhir || 0).toLocaleString('id-ID')} ${unitLabel} (rasio cakupan ${(currentMetrics.cakupanStok || 0).toFixed(1)} minggu kebutuhan).`;
       } else if (variant === 2) {
@@ -326,39 +337,79 @@ export class AiNarrativeService {
     const komClean = selectedKomoditas.replace(' (Ton)', '').replace(' (Liter)', '');
     const unitLabel = dominantUnit === 'Liter' ? 'Liter' : 'Ton';
 
-    const volInDelta = deltas?.volMasukDelta || 0;
-    const volOutDelta = deltas?.volKeluarDelta || 0;
-    const priceDelta = deltas?.hargaJualDelta || 0;
+    const isIncomplete = Boolean(deltas?.isIncompleteWeek);
+    const volInDelta = deltas?.volMasukDelta;
+    const volOutDelta = deltas?.volKeluarDelta;
+    const priceDelta = deltas?.hargaJualDelta;
+    const marginDelta = deltas?.marginDelta;
 
     const peakPt = [...(historicalTrends || [])].sort((a, b) => (b.volMasuk || 0) - (a.volMasuk || 0))[0];
-    const topGrowthReg = [...(tab4RegionalDeltas || [])].sort((a, b) => (b.selisihPerkembangan || 0) - (a.selisihPerkembangan || 0))[0];
+    // M11: urutkan berdasarkan nilai MUTLAK perubahan (bukan kenaikan positif tertinggi)
+    const topChangeReg = [...(tab4RegionalDeltas || [])]
+      .filter(r => r.selisihPerkembangan !== null && r.selisihPerkembangan !== undefined)
+      .sort((a, b) => Math.abs(b.selisihPerkembangan || 0) - Math.abs(a.selisihPerkembangan || 0))[0];
     const tsSuffix = timeLabel ? ` · ${timeLabel}` : '';
+
+    const momentumStatus = isIncomplete
+      ? 'Data belum lengkap'
+      : !deltas.hasPrev || volInDelta === null || volInDelta === undefined
+      ? 'Belum cukup data'
+      : volInDelta > 0 ? `Ekspansi (+${volInDelta.toFixed(1)}%)`
+      : volInDelta < 0 ? `Kontraksi (${volInDelta.toFixed(1)}%)`
+      : 'Tetap (0,0%)';
+
+    const momentumText = isIncomplete
+      ? `Data belum lengkap pada periode terpilih sehingga perubahan mingguan ${komClean} (${selectedWilayah}) tidak dihitung dan tidak diperlakukan sebagai penurunan pasokan.`
+      : !deltas.hasPrev || volInDelta === null || volInDelta === undefined
+      ? `Belum cukup data pembanding minggu sebelumnya untuk menghitung perubahan mingguan ${komClean} (${selectedWilayah}).`
+      : `Arus pasokan masuk ${komClean} (${selectedWilayah}) mengalami ${volInDelta > 0 ? 'peningkatan' : volInDelta < 0 ? 'penurunan' : 'pergerakan tetap'} ${volInDelta >= 0 ? '+' : ''}${volInDelta.toFixed(2)}% WoW, sementara arus keluar bergerak ${volOutDelta !== null && volOutDelta !== undefined ? `${volOutDelta >= 0 ? '+' : ''}${volOutDelta.toFixed(2)}% WoW` : '–'}.`;
+
+    const hasPriceDelta = deltas.hasPrev && priceDelta !== null && priceDelta !== undefined;
+    const priceStatus = isIncomplete
+      ? 'Data belum lengkap'
+      : !hasPriceDelta
+      ? 'Belum cukup data'
+      : Math.abs(priceDelta) >= 5 ? 'Guncangan Harga'
+      : Math.abs(priceDelta) >= 3 ? 'Volatilitas Aktif'
+      : 'Harga Relatif Stabil';
+
+    const priceText = isIncomplete
+      ? `Data belum lengkap pada periode terpilih sehingga pergerakan harga ${komClean} tidak dievaluasi sebagai gejolak maupun stabilitas.`
+      : !hasPriceDelta
+      ? `Belum cukup data pembanding untuk menghitung perubahan harga jual ${komClean}.`
+      : Math.abs(priceDelta) >= 5
+      ? `Terdeteksi perubahan harga tajam sebesar ${priceDelta >= 0 ? '+' : ''}${priceDelta.toFixed(2)}% WoW pada ${komClean}${marginDelta !== null && marginDelta !== undefined ? ` dengan perubahan marjin ${marginDelta >= 0 ? '+' : ''}${marginDelta.toFixed(2)} poin persentase` : ''}. Perlu pemantauan TPID.`
+      : Math.abs(priceDelta) >= 3
+      ? `Harga jual ${komClean} bergerak aktif sebesar ${priceDelta >= 0 ? '+' : ''}${priceDelta.toFixed(2)}% WoW${marginDelta !== null && marginDelta !== undefined ? ` (marjin ${marginDelta >= 0 ? '+' : ''}${marginDelta.toFixed(2)} poin persentase)` : ''}.`
+      : `Harga jual rata-rata ${komClean} bergeser ${priceDelta >= 0 ? '+' : ''}${priceDelta.toFixed(2)}% WoW${marginDelta !== null && marginDelta !== undefined ? ` dengan perubahan marjin ${marginDelta >= 0 ? '+' : ''}${marginDelta.toFixed(2)} poin persentase` : ''}. Tidak terdeteksi guncangan harga (price shock) ekstrem.`;
 
     return [
       {
         id: 'tab4-insight-1',
         category: 'Momentum Pasokan Mingguan (WoW)',
-        status: !deltas.hasPrev ? 'Baseline Periode' : volInDelta >= 0 ? `Ekspansi (+${volInDelta.toFixed(1)}%)` : `Kontraksi (${volInDelta.toFixed(1)}%)`,
-        badgeColor: !deltas.hasPrev ? 'blue' : volInDelta >= 0 ? 'green' : 'amber',
-        content: `Arus pasokan masuk ${komClean} (${selectedWilayah}) mengalami ${volInDelta >= 0 ? 'peningkatan' : 'penurunan'} ${volInDelta >= 0 ? '+' : ''}${volInDelta.toFixed(2)}% WoW, sementara arus keluar bergerak ${volOutDelta >= 0 ? '+' : ''}${volOutDelta.toFixed(2)}% WoW. ${peakPt ? `Sepanjang deret waktu, puncak pasokan terjadi pada ${peakPt.label} (${peakPt.volMasuk.toLocaleString('id-ID')} ${unitLabel}).` : ''}`,
+        status: momentumStatus,
+        badgeColor: isIncomplete || !deltas.hasPrev ? 'blue' : volInDelta > 0 ? 'green' : volInDelta < 0 ? 'amber' : 'blue',
+        content: `${momentumText} ${peakPt ? `Sepanjang deret waktu, puncak pasokan terjadi pada ${peakPt.label} (${peakPt.volMasuk.toLocaleString('id-ID')} ${unitLabel}).` : ''}`,
         timestamp: `Analisis Tren Mingguan${tsSuffix}`
       },
       {
         id: 'tab4-insight-2',
         category: 'Volatilitas Harga & Marjin Antarwaktu',
-        status: Math.abs(priceDelta) < 3 ? 'Harga Sangat Stabil' : 'Volatilitas Aktif',
-        badgeColor: Math.abs(priceDelta) < 3 ? 'green' : 'amber',
-        content: `Harga jual rata-rata ${komClean} bergeser ${priceDelta >= 0 ? '+' : ''}${priceDelta.toFixed(2)}% WoW dengan perubahan marjin ${deltas.marginDelta >= 0 ? '+' : ''}${(deltas.marginDelta || 0).toFixed(2)} poin persentase. Tidak terdeteksi guncangan harga (price shock) ekstrem pada rantai distribusi.`,
+        status: priceStatus,
+        badgeColor: isIncomplete || !hasPriceDelta ? 'blue' : Math.abs(priceDelta) >= 5 ? 'red' : Math.abs(priceDelta) >= 3 ? 'amber' : 'green',
+        content: priceText,
         timestamp: `Stabilitas Harga${tsSuffix}`
       },
       {
         id: 'tab4-insight-3',
         category: 'Perkembangan Spasial Antarperiode',
-        status: topGrowthReg ? `Tertinggi: ${topGrowthReg.wilayah}` : 'Stok Terjaga',
-        badgeColor: 'blue',
-        content: topGrowthReg
-          ? `Perubahan volume pasokan regional terbesar tercatat di ${topGrowthReg.wilayah} (${topGrowthReg.selisihPerkembangan >= 0 ? '+' : ''}${topGrowthReg.selisihPerkembangan.toLocaleString('id-ID')} ${unitLabel} vs minggu lalu), dengan perubahan selisih net DIY sebesar ${deltas.neracaDelta >= 0 ? '+' : ''}${(deltas.neracaDelta || 0).toFixed(1)} ${unitLabel}.`
-          : `Tren historis menunjukkan kesinambungan aliran pasokan yang stabil di 5 kabupaten/kota DIY.`,
+        status: isIncomplete ? 'Data belum lengkap' : (!deltas.hasPrev || !topChangeReg) ? 'Belum cukup data' : `Terbesar: ${topChangeReg.wilayah}`,
+        badgeColor: isIncomplete ? 'amber' : 'blue',
+        content: isIncomplete
+          ? `Data belum lengkap sehingga perubahan pasokan regional antarperiode tidak disimpulkan.`
+          : (deltas.hasPrev && topChangeReg)
+          ? `Perubahan volume pasokan regional terbesar tercatat di ${topChangeReg.wilayah} (${topChangeReg.selisihPerkembangan >= 0 ? '+' : ''}${topChangeReg.selisihPerkembangan.toLocaleString('id-ID')} ${unitLabel} vs minggu lalu), dengan perubahan selisih net DIY sebesar ${(deltas.neracaDelta ?? 0) >= 0 ? '+' : ''}${(deltas.neracaDelta ?? 0).toFixed(1)} ${unitLabel}.`
+          : `Belum cukup data pembanding minggu sebelumnya untuk perubahan regional.`,
         timestamp: `Proyeksi Antarwaktu${tsSuffix}`
       }
     ];
