@@ -152,34 +152,34 @@ export function calculateCakupanStok(stokAkhir = 0, avgVolKeluarPerMinggu = 0) {
  * SUMX(FILTER(..., harga_beli > 0 AND harga_jual > 0 AND volume > 0), harga_beli * volume) / SUMX(..., volume)
  */
 export function calculateAvgHargaBeli(rows = []) {
-  if (!rows || rows.length === 0) return 0;
+  if (!rows || rows.length === 0) return null;
   const validRows = rows.filter(
     r => r.jenis_aliran === 'vol_masuk_ton' &&
          Number(r.harga_beli) > 0 &&
          Number(r.harga_jual) > 0 && // populasi sama dengan harga jual & marjin
          getRowVolume(r) > 0
   );
-  if (validRows.length === 0) return 0;
+  if (validRows.length === 0) return null;
   const sumWeightedPrice = validRows.reduce((acc, r) => acc + Number(r.harga_beli) * getRowVolume(r), 0);
   const sumVolume        = validRows.reduce((acc, r) => acc + getRowVolume(r), 0);
-  return sumVolume > 0 ? Math.round(sumWeightedPrice / sumVolume) : 0;
+  return sumVolume > 0 ? Math.round(sumWeightedPrice / sumVolume) : null;
 }
 
 /**
  * 3.2 Rerata Harga Jual TERTIMBANG VOLUME (VWAP) (Rp/kg)
  */
 export function calculateAvgHargaJual(rows = []) {
-  if (!rows || rows.length === 0) return 0;
+  if (!rows || rows.length === 0) return null;
   const validRows = rows.filter(
     r => r.jenis_aliran === 'vol_masuk_ton' &&
          Number(r.harga_jual) > 0 &&
          Number(r.harga_beli) > 0 && // populasi sama dengan harga beli & marjin
          getRowVolume(r) > 0
   );
-  if (validRows.length === 0) return 0;
+  if (validRows.length === 0) return null;
   const sumWeightedPrice = validRows.reduce((acc, r) => acc + Number(r.harga_jual) * getRowVolume(r), 0);
   const sumVolume        = validRows.reduce((acc, r) => acc + getRowVolume(r), 0);
-  return sumVolume > 0 ? Math.round(sumWeightedPrice / sumVolume) : 0;
+  return sumVolume > 0 ? Math.round(sumWeightedPrice / sumVolume) : null;
 }
 
 /**
@@ -187,20 +187,20 @@ export function calculateAvgHargaJual(rows = []) {
  * REVISI EKONOM: Dihitung per laporan lalu tertimbang volume (bukan selisih agregat VWAP).
  */
 export function calculateMarginKotorRp(rows = []) {
-  if (!rows || rows.length === 0) return 0;
+  if (!rows || rows.length === 0) return null;
   const validRows = rows.filter(
     r => r.jenis_aliran === 'vol_masuk_ton' &&
          Number(r.harga_jual) > 0 &&
          Number(r.harga_beli) > 0 &&
          getRowVolume(r) > 0
   );
-  if (validRows.length === 0) return 0;
+  if (validRows.length === 0) return null;
   const sumWeightedMargin = validRows.reduce(
     (acc, r) => acc + (Number(r.harga_jual) - Number(r.harga_beli)) * getRowVolume(r),
     0
   );
   const sumVolume = validRows.reduce((acc, r) => acc + getRowVolume(r), 0);
-  return sumVolume > 0 ? Math.round(sumWeightedMargin / sumVolume) : 0;
+  return sumVolume > 0 ? Math.round(sumWeightedMargin / sumVolume) : null;
 }
 
 // Backwards compatibility alias for calculateMarginRp
@@ -367,7 +367,7 @@ export function calculatePctLuarDiy(arusMasukRows = []) {
  * DAX: DIVIDE([Nilai_Ini] - [Nilai_Lalu], [Nilai_Lalu], BLANK()) * 100
  */
 export function calculateDeltaPct(currentVal, prevVal) {
-  if (!prevVal || prevVal === 0) return 0;
+  if (currentVal === null || currentVal === undefined || prevVal === null || prevVal === undefined || prevVal === 0) return null;
   return Number((((currentVal - prevVal) / Math.abs(prevVal)) * 100).toFixed(1)) || 0; // || 0 membuang -0 (tampil "+-0,0%")
 }
 
