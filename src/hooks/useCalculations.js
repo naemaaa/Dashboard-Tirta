@@ -292,6 +292,13 @@ export function useCalculations(options = {}) {
       .slice(0, 5)
       .map(item => ({ ...item, volume: Number(item.volume.toFixed(2)) }));
 
+    // M11: sumber dominan LUAR DIY hanya dari baris dengan luar_diy === true
+    const top5ExternalOrigins = Object.values(originMap)
+      .filter(item => item.luar_diy === true)
+      .sort((a, b) => b.volume - a.volume)
+      .slice(0, 5)
+      .map(item => ({ ...item, volume: Number(item.volume.toFixed(2)) }));
+
     // Top 5 Tujuan Distribusi (dibagi jumlahPeriode saat multi-periode agar konsisten dengan KPI rata-rata/minggu)
     const destMap = {};
     filteredArusKeluar.forEach(item => {
@@ -386,6 +393,7 @@ export function useCalculations(options = {}) {
       volReeksporKeluar,
       volLokalKeluar,
       top5Origins,
+      top5ExternalOrigins,
       top5Destinations,
 
       // Tab 1

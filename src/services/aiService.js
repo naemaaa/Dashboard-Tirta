@@ -54,6 +54,7 @@ export class AiNarrativeService {
       pctLuarDiy = 0,
       pctLokalKeluar = 0,
       top5Origins = [],
+      top5ExternalOrigins = null,
       top5Destinations = [],
       butterflyData = [],
       tab3RegionPrices = [],
@@ -112,21 +113,27 @@ export class AiNarrativeService {
       card1Narrative = `Total pasokan pangan DIY (${periodeText}) tercatat ${currentMetrics.statusNeraca} dengan agregat netto ${(currentMetrics.neracaBersih || 0) >= 0 ? '+' : ''}${(currentMetrics.neracaBersih || 0).toFixed(2)} ${unitLabel}. Surplus tertinggi dialami komoditas ${topSurplus?.komoditas || 'Gula Pasir Lokal'} (+${(topSurplus?.neraca || 0).toFixed(2)} ${unitLabel}), sementara defisit terdalam pada ${topDeficit?.komoditas || 'Beras Super II'} (${(topDeficit?.neraca || 0).toFixed(2)} ${unitLabel}).`;
     }
 
-    // 2. Card 2: Ketergantungan Eksternal
+    // 2. Card 2: Ketergantungan Eksternal (M11: hanya dari asal dengan luar_diy === true)
     const extPct = Number((pctLuarDiy || 0).toFixed(1));
-    const topOriginName = top5Origins?.[0]?.name || 'Jawa Tengah / Jawa Timur';
-    const topOriginVol = top5Origins?.[0]?.volume ? ` (${top5Origins[0].volume.toLocaleString('id-ID')} ${unitLabel})` : '';
+    const externalOrigins = Array.isArray(top5ExternalOrigins)
+      ? top5ExternalOrigins
+      : (top5Origins || []).filter(o => o && o.luar_diy === true);
+    const topExternal = externalOrigins[0] || null;
+    const topOriginName = topExternal ? topExternal.name : null;
+    const topOriginVol = topExternal?.volume ? ` (${topExternal.volume.toLocaleString('id-ID')} ${unitLabel})` : '';
     const topDestName = top5Destinations?.[0]?.name || 'Dalam DIY';
     const card2Color = extPct > 75 ? 'red' : extPct > 45 ? 'amber' : 'green';
     const card2Status = extPct > 75 ? 'Ketergantungan Tinggi' : extPct > 45 ? 'Ketergantungan Sedang' : 'Mandiri Lokal';
 
     let card2Narrative = '';
-    if (variant === 1) {
-      card2Narrative = `Koridor pasokan ${komClean} untuk ${selectedWilayah} dipasok dari luar DIY sebesar ${extPct}% dengan simpul asal utama ${topOriginName}${topOriginVol}. Dari sisi hilir, sebesar ${(pctLokalKeluar || 0).toFixed(1)}% arus keluar diserap di dalam DIY (tujuan utama: ${topDestName}).`;
+    if (!topOriginName) {
+      card2Narrative = `Belum ada pasokan tercatat dari luar DIY untuk ${komClean} di ${selectedWilayah} pada periode ini.`;
+    } else if (variant === 1) {
+      card2Narrative = `Koridor pasokan ${komClean} untuk ${selectedWilayah} dipasok dari luar DIY sebesar ${extPct}% dengan simpul asal luar DIY utama ${topOriginName}${topOriginVol}. Dari sisi hilir, sebesar ${(pctLokalKeluar || 0).toFixed(1)}% arus keluar diserap di dalam DIY (tujuan utama: ${topDestName}).`;
     } else if (variant === 2) {
-      card2Narrative = `Mitigasi risiko rantai pasok ${komClean}: pangsa pasokan eksternal ${extPct}% (dominan dari ${topOriginName}) ${extPct >= 60 ? 'memerlukan pengawalan kontrak Kerjasama Antar Daerah (KAD) dan pemantauan kelancaran jalur logistik lintas provinsi.' : 'didukung kemandirian produksi internal DIY sebesar ' + (100 - extPct).toFixed(1) + '% yang menjaga resiliensi stok lokal.'}`;
+      card2Narrative = `Mitigasi risiko rantai pasok ${komClean}: pangsa pasokan eksternal ${extPct}% (dominan luar DIY dari ${topOriginName}) ${extPct >= 60 ? 'memerlukan pengawalan kontrak Kerjasama Antar Daerah (KAD) dan pemantauan kelancaran jalur logistik lintas provinsi.' : 'didukung kemandirian produksi internal DIY sebesar ' + (100 - extPct).toFixed(1) + '% yang menjaga resiliensi stok lokal.'}`;
     } else {
-      card2Narrative = `Tingkat ketergantungan pasokan ${komClean} terhadap luar wilayah DIY mencapai ${extPct}% dengan sumber dominan dari ${topOriginName}${topOriginVol}. `;
+      card2Narrative = `Tingkat ketergantungan pasokan ${komClean} terhadap luar wilayah DIY mencapai ${extPct}% dengan sumber luar DIY dominan dari ${topOriginName}${topOriginVol}. `;
       if (extPct >= 65) {
         card2Narrative += `Rekomendasi Kebijakan BI/TPID: Diperlukan penguatan Kerjasama Antar Daerah (KAD) B2B serta fasilitasi distribusi guna menekan biaya logistik menuju ${topDestName}.`;
       } else {
@@ -197,6 +204,7 @@ export class AiNarrativeService {
       tab2Decomposition = [],
       respondents = [],
       top5Origins = [],
+      top5ExternalOrigins = null,
       top5Destinations = [],
       pctLuarDiy = 0,
       dominantUnit = 'Ton',
@@ -421,6 +429,7 @@ export class AiNarrativeService {
   static generateTab5Insights(metrics = {}, globalFilters = {}, refreshCycle = 0, timeLabel = '') {
     const {
       top5Origins = [],
+      top5ExternalOrigins = null,
       top5Destinations = [],
       currentMetrics = { volMasuk: 0, volKeluar: 0, neracaBersih: 0 },
       pctLuarDiy = 0,
@@ -436,10 +445,12 @@ export class AiNarrativeService {
     const unitLabel = dominantUnit === 'Liter' ? 'Liter' : 'Ton';
 
     const safePct = Number(pctLuarDiy || 0);
-    const originsArr = Array.isArray(top5Origins) ? top5Origins : [];
+    const originsArr = Array.isArray(top5ExternalOrigins)
+      ? top5ExternalOrigins
+      : (Array.isArray(top5Origins) ? top5Origins.filter(o => o && o.luar_diy === true) : []);
     const destsArr = Array.isArray(top5Destinations) ? top5Destinations : [];
 
-    const topOrigin = originsArr[0]?.name || 'Jawa Tengah';
+    const topOrigin = originsArr[0]?.name || '–';
     const topOriginVol = originsArr[0]?.volume ? `${originsArr[0].volume.toLocaleString('id-ID')} ${unitLabel}` : '';
     const topDest = destsArr[0]?.name || 'Dalam DIY';
     const topDestVol = destsArr[0]?.volume ? `${destsArr[0].volume.toLocaleString('id-ID')} ${unitLabel}` : '';
