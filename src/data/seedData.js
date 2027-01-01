@@ -9,114 +9,127 @@ export const REF_WILAYAH = [
   { id_kab_kota: '3403', nama_kab_kota: 'Kab. Gunungkidul', label: 'Gunungkidul', latitude: -7.962222, longitude: 110.603333 },
 ];
 
-// Complete Geospatial Reference Coordinates (DIY + Sentra Luar DIY)
+// Complete Geospatial Reference Coordinates (DIY + Sentra Luar DIY) — M09 Single Verified Table
 export const GEO_NODES = {
-  // Wilayah Internal DIY (dengan alias nama lengkap & singkat)
+  // Wilayah Internal DIY
   'Kota Yogyakarta': { id: '3471', name: 'Kota Yogyakarta', lat: -7.797068, lng: 110.370529, type: 'diy_hub', label: 'Kota Yogyakarta' },
-  'Yogyakarta': { id: '3471', name: 'Kota Yogyakarta', lat: -7.797068, lng: 110.370529, type: 'diy_hub', label: 'Kota Yogyakarta' },
   'Kab. Sleman': { id: '3404', name: 'Kab. Sleman', lat: -7.716389, lng: 110.355556, type: 'diy_regency', label: 'Sleman' },
-  'Sleman': { id: '3404', name: 'Kab. Sleman', lat: -7.716389, lng: 110.355556, type: 'diy_regency', label: 'Sleman' },
   'Kab. Bantul': { id: '3402', name: 'Kab. Bantul', lat: -7.893889, lng: 110.334167, type: 'diy_regency', label: 'Bantul' },
-  'Bantul': { id: '3402', name: 'Kab. Bantul', lat: -7.893889, lng: 110.334167, type: 'diy_regency', label: 'Bantul' },
   'Kab. Kulon Progo': { id: '3401', name: 'Kab. Kulon Progo', lat: -7.828889, lng: 110.158056, type: 'diy_regency', label: 'Kulon Progo' },
-  'Kulon Progo': { id: '3401', name: 'Kab. Kulon Progo', lat: -7.828889, lng: 110.158056, type: 'diy_regency', label: 'Kulon Progo' },
   'Kab. Gunungkidul': { id: '3403', name: 'Kab. Gunungkidul', lat: -7.962222, lng: 110.603333, type: 'diy_regency', label: 'Gunungkidul' },
-  'Gunungkidul': { id: '3403', name: 'Kab. Gunungkidul', lat: -7.962222, lng: 110.603333, type: 'diy_regency', label: 'Gunungkidul' },
 
   // Sentra Produksi & Pemasok Luar DIY
-  'Brebes': { id: 'EXT_BREBES', name: 'Kab. Brebes (Jateng)', lat: -6.9700, lng: 109.0400, type: 'external_sentra', sentra: 'Bawang Merah', label: 'Brebes' },
   'Kab. Brebes (Jateng)': { id: 'EXT_BREBES', name: 'Kab. Brebes (Jateng)', lat: -6.9700, lng: 109.0400, type: 'external_sentra', sentra: 'Bawang Merah', label: 'Brebes' },
-  'Blitar': { id: 'EXT_BLITAR', name: 'Kab. Blitar (Jatim)', lat: -8.0983, lng: 112.1681, type: 'external_sentra', sentra: 'Telur & Unggas', label: 'Blitar' },
   'Kab. Blitar (Jatim)': { id: 'EXT_BLITAR', name: 'Kab. Blitar (Jatim)', lat: -8.0983, lng: 112.1681, type: 'external_sentra', sentra: 'Telur & Unggas', label: 'Blitar' },
-  'Klaten': { id: 'EXT_KLATEN', name: 'Klaten (Jateng)', lat: -7.7058, lng: 110.6067, type: 'external_sentra', sentra: 'Beras & Pangan', label: 'Klaten' },
   'Klaten (Jateng)': { id: 'EXT_KLATEN', name: 'Klaten (Jateng)', lat: -7.7058, lng: 110.6067, type: 'external_sentra', sentra: 'Beras & Pangan', label: 'Klaten' },
-  'Solo': { id: 'EXT_SOLO', name: 'Solo/Sukoharjo (Jateng)', lat: -7.5755, lng: 110.8243, type: 'external_sentra', sentra: 'Grosir & Pedagang Besar', label: 'Solo' },
   'Solo/Sukoharjo (Jateng)': { id: 'EXT_SOLO', name: 'Solo/Sukoharjo (Jateng)', lat: -7.5755, lng: 110.8243, type: 'external_sentra', sentra: 'Grosir & Pedagang Besar', label: 'Solo' },
-  'Magelang': { id: 'EXT_MAGELANG', name: 'Magelang (Jateng)', lat: -7.4705, lng: 110.2178, type: 'external_sentra', sentra: 'Hortikultura & Cabai', label: 'Magelang' },
+  'Sukoharjo (Jateng)': { id: 'EXT_SUKOHARJO', name: 'Sukoharjo (Jateng)', lat: -7.6836, lng: 110.8402, type: 'external_sentra', sentra: 'Grosir & Beras', label: 'Sukoharjo' },
   'Magelang (Jateng)': { id: 'EXT_MAGELANG', name: 'Magelang (Jateng)', lat: -7.4705, lng: 110.2178, type: 'external_sentra', sentra: 'Hortikultura & Cabai', label: 'Magelang' },
-  'Purworejo': { id: 'EXT_PURWOREJO', name: 'Purworejo (Jateng)', lat: -7.7126, lng: 110.0089, type: 'external_sentra', sentra: 'Beras Sentra Kulon', label: 'Purworejo' },
+  'Temanggung (Jateng)': { id: 'EXT_TEMANGGUNG', name: 'Temanggung (Jateng)', lat: -7.3167, lng: 110.1833, type: 'external_sentra', sentra: 'Cabai & Hortikultura', label: 'Temanggung' },
+  'Wonosobo (Jateng)': { id: 'EXT_WONOSOBO', name: 'Wonosobo (Jateng)', lat: -7.3632, lng: 109.9001, type: 'external_sentra', sentra: 'Hortikultura & Cabai', label: 'Wonosobo' },
+  'Wonogiri (Jateng)': { id: 'EXT_WONOGIRI', name: 'Wonogiri (Jateng)', lat: -7.8139, lng: 110.9234, type: 'external_sentra', sentra: 'Pangan & Palawija', label: 'Wonogiri' },
   'Purworejo (Jateng)': { id: 'EXT_PURWOREJO', name: 'Purworejo (Jateng)', lat: -7.7126, lng: 110.0089, type: 'external_sentra', sentra: 'Beras Sentra Kulon', label: 'Purworejo' },
-  
-  // Sentra Baru dari Master Excel / Database
-  'Surabaya': { id: 'EXT_SURABAYA', name: 'Surabaya (Jatim)', lat: -7.2575, lng: 112.7521, type: 'external_sentra', sentra: 'Distributor Impor & Minyak Goreng', label: 'Surabaya' },
+  'Kebumen (Jateng)': { id: 'EXT_KEBUMEN', name: 'Kebumen (Jateng)', lat: -7.6689, lng: 109.6519, type: 'external_sentra', sentra: 'Beras & Palawija', label: 'Kebumen' },
+  'Cilacap (Jateng)': { id: 'EXT_CILACAP', name: 'Cilacap (Jateng)', lat: -7.7279, lng: 109.0079, type: 'external_sentra', sentra: 'Distribusi Pangan', label: 'Cilacap' },
+  'Salatiga (Jateng)': { id: 'EXT_SALATIGA', name: 'Salatiga (Jateng)', lat: -7.3305, lng: 110.5084, type: 'external_sentra', sentra: 'Distribusi Jateng', label: 'Salatiga' },
   'Surabaya (Jatim)': { id: 'EXT_SURABAYA', name: 'Surabaya (Jatim)', lat: -7.2575, lng: 112.7521, type: 'external_sentra', sentra: 'Distributor Impor & Minyak Goreng', label: 'Surabaya' },
-  'Sidoarjo': { id: 'EXT_SIDOARJO', name: 'Sidoarjo (Jatim)', lat: -7.4478, lng: 112.7183, type: 'external_sentra', sentra: 'Industri Pengolahan & Gula', label: 'Sidoarjo' },
   'Sidoarjo (Jatim)': { id: 'EXT_SIDOARJO', name: 'Sidoarjo (Jatim)', lat: -7.4478, lng: 112.7183, type: 'external_sentra', sentra: 'Industri Pengolahan & Gula', label: 'Sidoarjo' },
+  'Ponorogo (Jatim)': { id: 'EXT_PONOROGO', name: 'Ponorogo (Jatim)', lat: -7.8686, lng: 111.4620, type: 'external_sentra', sentra: 'Pangan & Peternakan', label: 'Ponorogo' },
+  'Ngawi (Jatim)': { id: 'EXT_NGAWI', name: 'Ngawi (Jatim)', lat: -7.4039, lng: 111.4461, type: 'external_sentra', sentra: 'Sentra Beras Jatim', label: 'Ngawi' },
+  'Madiun (Jatim)': { id: 'EXT_MADIUN', name: 'Madiun (Jatim)', lat: -7.6298, lng: 111.5239, type: 'external_sentra', sentra: 'Distribusi Jatim', label: 'Madiun' },
+  'Jawa Timur': { id: 'EXT_JATIM', name: 'Jawa Timur', lat: -7.5361, lng: 112.2384, type: 'external_sentra', sentra: 'Sentra Pangan Jatim', label: 'Jawa Timur' },
+  'Jawa Tengah': { id: 'EXT_JATENG', name: 'Jawa Tengah', lat: -7.1510, lng: 110.1403, type: 'external_sentra', sentra: 'Sentra Pangan Jateng', label: 'Jawa Tengah' },
   'Bima, NTB': { id: 'EXT_BIMA', name: 'Bima, NTB', lat: -8.4538, lng: 118.7241, type: 'external_sentra', sentra: 'Sentra Bawang Merah NTB', label: 'Bima, NTB' },
-  'Bima': { id: 'EXT_BIMA', name: 'Bima, NTB', lat: -8.4538, lng: 118.7241, type: 'external_sentra', sentra: 'Sentra Bawang Merah NTB', label: 'Bima, NTB' },
-  'Boyolali': { id: 'EXT_BOYOLALI', name: 'Boyolali (Jateng)', lat: -7.5317, lng: 110.5961, type: 'external_sentra', sentra: 'Susu & Peternakan Sapi', label: 'Boyolali' },
   'Boyolali (Jateng)': { id: 'EXT_BOYOLALI', name: 'Boyolali (Jateng)', lat: -7.5317, lng: 110.5961, type: 'external_sentra', sentra: 'Susu & Peternakan Sapi', label: 'Boyolali' },
-  'China': { id: 'EXT_CHINA', name: 'China (Impor)', lat: 31.2304, lng: 121.4737, type: 'external_sentra', sentra: 'Negara Asal Impor Bawang Putih', label: 'China' },
+  'China (Impor)': { id: 'EXT_CHINA', name: 'China (Impor)', lat: 31.2304, lng: 121.4737, type: 'external_sentra', sentra: 'Negara Asal Impor Bawang Putih', label: 'China' },
   'Garut, Jawa Barat': { id: 'EXT_GARUT', name: 'Garut, Jawa Barat', lat: -7.2278, lng: 107.9086, type: 'external_sentra', sentra: 'Hortikultura & Cabai Jabar', label: 'Garut, Jabar' },
-  'Garut': { id: 'EXT_GARUT', name: 'Garut, Jawa Barat', lat: -7.2278, lng: 107.9086, type: 'external_sentra', sentra: 'Hortikultura & Cabai Jabar', label: 'Garut, Jabar' },
-  'Demak': { id: 'EXT_DEMAK', name: 'Demak (Jateng)', lat: -6.8942, lng: 110.6386, type: 'external_sentra', sentra: 'Sentra Padi & Bawang', label: 'Demak' },
+  'Cirebon (Jabar)': { id: 'EXT_CIREBON', name: 'Cirebon (Jabar)', lat: -6.7320, lng: 108.5523, type: 'external_sentra', sentra: 'Bawang & Distribusi Jabar', label: 'Cirebon' },
+  'Bekasi (Jabar)': { id: 'EXT_BEKASI', name: 'Bekasi (Jabar)', lat: -6.2383, lng: 106.9756, type: 'external_sentra', sentra: 'Distribusi Jabodetabek', label: 'Bekasi' },
   'Demak (Jateng)': { id: 'EXT_DEMAK', name: 'Demak (Jateng)', lat: -6.8942, lng: 110.6386, type: 'external_sentra', sentra: 'Sentra Padi & Bawang', label: 'Demak' },
-  'Sragen': { id: 'EXT_SRAGEN', name: 'Sragen (Jateng)', lat: -7.4272, lng: 111.0203, type: 'external_sentra', sentra: 'Sentra Beras Utama', label: 'Sragen' },
   'Sragen (Jateng)': { id: 'EXT_SRAGEN', name: 'Sragen (Jateng)', lat: -7.4272, lng: 111.0203, type: 'external_sentra', sentra: 'Sentra Beras Utama', label: 'Sragen' },
-  'Semarang': { id: 'EXT_SEMARANG', name: 'Semarang (Jateng)', lat: -6.9667, lng: 110.4167, type: 'external_sentra', sentra: 'Hub Logistik Pelabuhan', label: 'Semarang' },
   'Semarang (Jateng)': { id: 'EXT_SEMARANG', name: 'Semarang (Jateng)', lat: -6.9667, lng: 110.4167, type: 'external_sentra', sentra: 'Hub Logistik Pelabuhan', label: 'Semarang' },
-  'Banyuwangi': { id: 'EXT_BANYUWANGI', name: 'Banyuwangi (Jatim)', lat: -8.2192, lng: 114.3691, type: 'external_sentra', sentra: 'Sentra Cabai & Sayuran', label: 'Banyuwangi' },
   'Banyuwangi (Jatim)': { id: 'EXT_BANYUWANGI', name: 'Banyuwangi (Jatim)', lat: -8.2192, lng: 114.3691, type: 'external_sentra', sentra: 'Sentra Cabai & Sayuran', label: 'Banyuwangi' },
-  'Nganjuk': { id: 'EXT_NGANJUK', name: 'Nganjuk (Jatim)', lat: -7.6042, lng: 111.9025, type: 'external_sentra', sentra: 'Sentra Bawang Merah', label: 'Nganjuk' },
   'Nganjuk (Jatim)': { id: 'EXT_NGANJUK', name: 'Nganjuk (Jatim)', lat: -7.6042, lng: 111.9025, type: 'external_sentra', sentra: 'Sentra Bawang Merah', label: 'Nganjuk' },
-  'Kediri': { id: 'EXT_KEDIRI', name: 'Kediri (Jatim)', lat: -7.8480, lng: 112.0178, type: 'external_sentra', sentra: 'Pabrik Gula & Unggas', label: 'Kediri' },
   'Kediri (Jatim)': { id: 'EXT_KEDIRI', name: 'Kediri (Jatim)', lat: -7.8480, lng: 112.0178, type: 'external_sentra', sentra: 'Pabrik Gula & Unggas', label: 'Kediri' },
-  'Jakarta': { id: 'EXT_JAKARTA', name: 'DKI Jakarta', lat: -6.2088, lng: 106.8456, type: 'external_sentra', sentra: 'Pasar Induk Cipinang & Impor', label: 'Jakarta' },
+  'Karanganyar (Jateng)': { id: 'EXT_KARANGANYAR', name: 'Karanganyar (Jateng)', lat: -7.5964, lng: 110.9503, type: 'external_sentra', sentra: 'Pangan & Hortikultura', label: 'Karanganyar' },
+  'Tegal (Jateng)': { id: 'EXT_TEGAL', name: 'Tegal (Jateng)', lat: -6.8694, lng: 109.1402, type: 'external_sentra', sentra: 'Distribusi Pantura', label: 'Tegal' },
+  'Banjarnegara (Jateng)': { id: 'EXT_BANJARNEGARA', name: 'Banjarnegara (Jateng)', lat: -7.3999, lng: 109.6968, type: 'external_sentra', sentra: 'Hortikultura', label: 'Banjarnegara' },
+  'Lampung': { id: 'EXT_LAMPUNG', name: 'Lampung', lat: -5.4500, lng: 105.2667, type: 'external_sentra', sentra: 'Sentra Gula & Pangan Sumatera', label: 'Lampung' },
+  'Padang (Sumbar)': { id: 'EXT_PADANG', name: 'Padang (Sumbar)', lat: -0.9471, lng: 100.4172, type: 'external_sentra', sentra: 'Distribusi Sumatera', label: 'Padang' },
   'DKI Jakarta': { id: 'EXT_JAKARTA', name: 'DKI Jakarta', lat: -6.2088, lng: 106.8456, type: 'external_sentra', sentra: 'Pasar Induk Cipinang & Impor', label: 'Jakarta' },
-  'Luar DIY Lainnya': { id: 'EXT_LAINNYA', name: 'Luar DIY Lainnya', lat: -6.8000, lng: 110.0000, type: 'external_sentra', sentra: 'Wilayah Sentra Asal/Tujuan Lainnya', label: 'Luar DIY' }
 };
 
+// M09: Satu tabel alias terverifikasi (dicek berurutan; luar DIY dicek lebih dulu agar
+// "Prambanan, Kab. Klaten" dipetakan ke Klaten, bukan Sleman).
+const GEO_ALIAS_RULES = [
+  // Luar DIY (spesifik kabupaten/kota/provinsi)
+  [/\b(klaten|delanggu|trucuk|prambanan.{0,12}klaten)\b/, 'Klaten (Jateng)'],
+  [/\b(sukoharjo|weru)\b/, 'Sukoharjo (Jateng)'],
+  [/\b(solo|surakarta)\b/, 'Solo/Sukoharjo (Jateng)'],
+  [/\b(magelang|muntilan|munthilan|ketep)\b/, 'Magelang (Jateng)'],
+  [/\btemanggung\b/, 'Temanggung (Jateng)'],
+  [/\bwonosobo\b/, 'Wonosobo (Jateng)'],
+  [/\bwonogiri\b/, 'Wonogiri (Jateng)'],
+  [/\bpurworejo\b/, 'Purworejo (Jateng)'],
+  [/\bkebumen\b/, 'Kebumen (Jateng)'],
+  [/\bcilacap\b/, 'Cilacap (Jateng)'],
+  [/\bsalatiga\b/, 'Salatiga (Jateng)'],
+  [/\bsragen\b/, 'Sragen (Jateng)'],
+  [/\bsemarang\b/, 'Semarang (Jateng)'],
+  [/\bdemak\b/, 'Demak (Jateng)'],
+  [/\bboyolali|cepogo\b/, 'Boyolali (Jateng)'],
+  [/\bbrebes\b/, 'Kab. Brebes (Jateng)'],
+  [/\btegal\b/, 'Tegal (Jateng)'],
+  [/\bkaranganyar\b/, 'Karanganyar (Jateng)'],
+  [/\bbanjarnegara\b/, 'Banjarnegara (Jateng)'],
+  [/\bsurabaya\b/, 'Surabaya (Jatim)'],
+  [/\b(sidoarjo|siduarjo)\b/, 'Sidoarjo (Jatim)'],
+  [/\bblitar\b/, 'Kab. Blitar (Jatim)'],
+  [/\bponorogo\b/, 'Ponorogo (Jatim)'],
+  [/\bngawi\b/, 'Ngawi (Jatim)'],
+  [/\bmadiun\b/, 'Madiun (Jatim)'],
+  [/\bnganjuk\b/, 'Nganjuk (Jatim)'],
+  [/\bkediri\b/, 'Kediri (Jatim)'],
+  [/\bbanyuwangi\b/, 'Banyuwangi (Jatim)'],
+  [/\bbima\b|\bntb\b/, 'Bima, NTB'],
+  [/\bgarut\b/, 'Garut, Jawa Barat'],
+  [/\bcirebon\b/, 'Cirebon (Jabar)'],
+  [/\bbekasi\b/, 'Bekasi (Jabar)'],
+  [/\b(jakarta|dki)\b/, 'DKI Jakarta'],
+  [/\blampung\b/, 'Lampung'],
+  [/\bpadang\b/, 'Padang (Sumbar)'],
+  [/\bchina\b/, 'China (Impor)'],
+  [/\bjawa timur\b|\bjatim\b/, 'Jawa Timur'],
+  [/\bjawa tengah\b|\bjateng\b/, 'Jawa Tengah'],
+
+  // Internal DIY
+  [/\b(gunung\s*kidul|gunungidul|gunug\s*kidul|wonosari|argosari|playen|semanu|ponjong|panggang|nglipar|karangrejek|baleharjo|pulutan|plembutan|pembutan|gading)\b/, 'Kab. Gunungkidul'],
+  [/\b(kulon\s*progo|kulonprogo|wates)\b/, 'Kab. Kulon Progo'],
+  [/\b(bantul|segoroyoso|pleret|sewon|kretek|jetis)\b/, 'Kab. Bantul'],
+  [/\b(sleman|prambanan)\b/, 'Kab. Sleman'],
+  [/\b(yogyakarta|jogja|giwangan|beringharjo)\b/, 'Kota Yogyakarta'],
+];
+
 /**
- * Helper to match any raw region string (e.g., 'Bima, NTB', 'Boyolali', 'China', 'Garut, Jawa Barat', 'Sidoarjo', 'Surabaya', etc.)
- * to an existing node in GEO_NODES with intelligent fuzzy matching and dynamic fallback positioning.
+ * M09: Mencocokkan nama tempat ke koordinat terverifikasi di GEO_NODES.
+ * TIDAK PERNAH mengarang koordinat dengan hash — bila tidak dikenal mengembalikan null.
  */
 export function findGeoNode(rawName) {
-  if (!rawName) return GEO_NODES['Luar DIY Lainnya'];
-
+  if (!rawName) return null;
   const trimmed = String(rawName).trim();
+  if (!trimmed || trimmed === 'Tidak disebut' || trimmed === 'Belum pasti') return null;
+
   if (GEO_NODES[trimmed]) return { ...GEO_NODES[trimmed], key: trimmed };
 
-  const getCore = (str) => {
-    return String(str).toLowerCase()
-      .replace(/^(kab\.|kota|prov\.|provinsi)\s*/i, '')
-      .replace(/\s*\([^)]*\)/g, '')
-      .replace(/,.*$/g, '')
-      .trim();
-  };
-
-  const cleanRaw = getCore(trimmed);
-
-  // Match core string against GEO_NODES keys and labels
-  for (const [key, node] of Object.entries(GEO_NODES)) {
-    const keyCore = getCore(key);
-    const labelCore = getCore(node.label || node.name || '');
-    if (keyCore === cleanRaw || labelCore === cleanRaw || (cleanRaw.length >= 4 && (keyCore.includes(cleanRaw) || cleanRaw.includes(keyCore)))) {
-      return { ...node, key };
+  const normalized = trimmed.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const [regex, canonicalKey] of GEO_ALIAS_RULES) {
+    if (regex.test(normalized)) {
+      const node = GEO_NODES[canonicalKey];
+      if (node) return { ...node, key: canonicalKey };
     }
   }
 
-  // Dynamic Fallback Generator for any unmapped region from Excel upload/database
-  // Uses string hashing to create a deterministic lat/lng node near Java region (-7.0, 110.5)
-  let hash = 0;
-  for (let i = 0; i < trimmed.length; i++) {
-    hash = trimmed.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const latOffset = ((Math.abs(hash) % 250) / 100) - 1.25; // -1.25 to +1.25
-  const lngOffset = ((Math.abs(hash >> 3) % 500) / 100) - 2.50; // -2.50 to +2.50
-
-  const dynamicNode = {
-    id: `EXT_DYN_${Math.abs(hash)}`,
-    name: trimmed,
-    lat: Number((-7.10 + latOffset).toFixed(4)),
-    lng: Number((110.50 + lngOffset).toFixed(4)),
-    type: 'external_sentra',
-    sentra: trimmed,
-    label: trimmed,
-    key: trimmed
-  };
-
-  GEO_NODES[trimmed] = dynamicNode;
-  return dynamicNode;
+  return null;
 }
 
 export const REF_KOMODITAS = [

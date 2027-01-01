@@ -252,6 +252,9 @@ export function calculateGeospatialFlows(
     return Number(row.volume_ton) || 0;
   };
 
+  let unmappedVolume = 0;
+  const unmappedSet = new Set();
+
   // 1. Process Arus Masuk (From: daerah_asal -> To: kab_kota DIY)
   if (flowMode === 'all' || flowMode === 'inflow') {
     arusMasuk.forEach(row => {
@@ -268,18 +271,24 @@ export function calculateGeospatialFlows(
 
       const fromNode = findGeoNode(fromName);
       const toNode = findGeoNode(toName);
+      if (!fromNode || !toNode) {
+        unmappedVolume += vol;
+        if (!fromNode) unmappedSet.add(fromName);
+        if (!toNode) unmappedSet.add(toName);
+        return;
+      }
 
-      const key = `${fromNode.name || fromName}|${toNode.name || toName}|inflow`;
+      const key = `${fromNode.name}|${toNode.name}|inflow`;
       if (!routesMap.has(key)) {
         routesMap.set(key, {
           id: key,
           type: 'inflow',
-          from: fromNode.name || fromName,
-          to: toNode.name || toName,
+          from: fromNode.name,
+          to: toNode.name,
           fromCoords: [fromNode.lng, fromNode.lat],
           toCoords: [toNode.lng, toNode.lat],
-          fromLabel: fromNode.label || fromName,
-          toLabel: toNode.label || toName,
+          fromLabel: fromNode.label,
+          toLabel: toNode.label,
           volume: 0,
           unit: activeUnit,
           commodity: row.komoditas,
@@ -307,18 +316,24 @@ export function calculateGeospatialFlows(
 
       const fromNode = findGeoNode(fromName);
       const toNode = findGeoNode(toName);
+      if (!fromNode || !toNode) {
+        unmappedVolume += vol;
+        if (!fromNode) unmappedSet.add(fromName);
+        if (!toNode) unmappedSet.add(toName);
+        return;
+      }
 
-      const key = `${fromNode.name || fromName}|${toNode.name || toName}|outflow`;
+      const key = `${fromNode.name}|${toNode.name}|outflow`;
       if (!routesMap.has(key)) {
         routesMap.set(key, {
           id: key,
           type: 'outflow',
-          from: fromNode.name || fromName,
-          to: toNode.name || toName,
+          from: fromNode.name,
+          to: toNode.name,
           fromCoords: [fromNode.lng, fromNode.lat],
           toCoords: [toNode.lng, toNode.lat],
-          fromLabel: fromNode.label || fromName,
-          toLabel: toNode.label || toName,
+          fromLabel: fromNode.label,
+          toLabel: toNode.label,
           volume: 0,
           unit: activeUnit,
           commodity: row.komoditas,
@@ -355,6 +370,7 @@ export function calculateGeospatialFlows(
   routes.forEach(r => {
     const fromNode = findGeoNode(r.from);
     const toNode = findGeoNode(r.to);
+    if (!fromNode || !toNode) return;
 
     const fromKey = fromNode.name || r.from;
     const toKey = toNode.name || r.to;
@@ -394,7 +410,9 @@ export function calculateGeospatialFlows(
     routes,
     totalFlowVolume: Number(totalFlowVolume.toFixed(2)),
     nodeStats,
-    unit: activeUnit
+    unit: activeUnit,
+    unmappedVolume: Number(unmappedVolume.toFixed(2)),
+    unmappedLocations: [...unmappedSet].sort(),
   };
 }
 
