@@ -188,6 +188,7 @@ export default async function handler(req, res) {
         sourceLastModified: dlResult.meta?.lastModifiedDateTime || new Date().toISOString(),
         sourceSize: dlResult.meta?.size || dlResult.buffer.length,
         compiledAt: new Date().toISOString(),
+        idValidationStatus: isEwsAlps || isEwsHubungan ? 'not_applicable' : 'not_checked',
       };
       dataset.meta = freshMeta;
 
@@ -199,7 +200,11 @@ export default async function handler(req, res) {
         const rawJson = JSON.stringify(dataset);
         const gzipBuffer = zlib.gzipSync(Buffer.from(rawJson, 'utf-8'));
         _memCache[cacheKey] = { meta: freshMeta, rawJson, gzipBuffer };
-        return sendCompressedJson(req, res, rawJson, gzipBuffer, 'onedrive_live_compiled');
+        return sendCompressedJson(req, res, rawJson, gzipBuffer, 'onedrive_live_compiled', {
+          'X-Sync-Status': 'ok',
+          'X-Data-Date': freshMeta.sourceLastModified,
+          'X-Id-Validation': freshMeta.idValidationStatus,
+        });
       }
     }
   } catch (liveErr) {

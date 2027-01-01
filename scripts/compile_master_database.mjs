@@ -101,6 +101,8 @@ async function compile() {
     sourceLastModified: metaStore.master?.sourceLastModified || stat.mtime.toISOString(),
     sourceSize: metaStore.master?.sourceSize || stat.size,
     compiledAt: new Date().toISOString(),
+    idValidationStatus: 'checked_ok',
+    piiSanitized: true,
   };
 
   const targetJsonPath = path.resolve('public/data/masterDatabase.json');
