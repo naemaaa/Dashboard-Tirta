@@ -94,18 +94,35 @@ function Tab4TrenAntarwaktuContent() {
   const isLiter = dominantUnit === 'Liter';
   const priceUnitTitle = isLiter ? 'Rp/liter' : 'Rp/kg';
 
-  // Palette 15 komoditas multi-series (§2.5)
+  // M20: 8 warna kontras berbeda — maksimal 8 seri ditampilkan sekaligus agar warna tidak berulang
   const commColors = [
-    '#1E74C7', '#17B6A7', '#0284C7', '#C89B3C', '#98A2B3', '#0A2E5C',
-    '#F97316', '#10B981', '#6366F1', '#EC4899', '#8B5CF6', '#14B8A6',
-    '#F59E0B', '#EF4444', '#06B6D4'
+    '#1E74C7', '#10B981', '#F59E0B', '#EF4444',
+    '#8B5CF6', '#0D9488', '#EC4899', '#0A2E5C'
   ];
 
   // Satuan grafik evolusi: Ton (komoditas padat) atau Liter (minyak goreng), tidak pernah ditumpuk di sumbu yang sama
   const [evoUnit, setEvoUnit] = useState('Ton');
+  const [evoGroup, setEvoGroup] = useState('top8'); // 'top8' | 'next'
   const allCommodityNames = useMemo(() => {
     return REF_KOMODITAS.filter(k => (k.satuan_dasar || 'Ton') === evoUnit).map(k => k.nama_komoditas.replace(' (Ton)', '').replace(' (Liter)', ''));
   }, [evoUnit]);
+
+  const rankedCommodityNames = useMemo(() => {
+    const evoArr = Array.isArray(tab4CommodityEvolution) ? tab4CommodityEvolution : [];
+    const totals = new Map();
+    allCommodityNames.forEach(c => totals.set(c, 0));
+    evoArr.forEach(row => {
+      allCommodityNames.forEach(c => {
+        totals.set(c, (totals.get(c) || 0) + (Number(row?.[c]) || 0));
+      });
+    });
+    return [...allCommodityNames].sort((a, b) => (totals.get(b) || 0) - (totals.get(a) || 0));
+  }, [allCommodityNames, tab4CommodityEvolution]);
+
+  const visibleCommodityNames = useMemo(() => {
+    if (rankedCommodityNames.length <= 8) return rankedCommodityNames;
+    return evoGroup === 'top8' ? rankedCommodityNames.slice(0, 8) : rankedCommodityNames.slice(8, 16);
+  }, [rankedCommodityNames, evoGroup]);
 
   const historicalTrendsWithDeltas = useMemo(() => {
     return (historicalTrends || []).map((curr, idx, arr) => {
@@ -331,7 +348,27 @@ function Tab4TrenAntarwaktuContent() {
               </h3>
               <p className="text-[10.5px] text-[#64748B]">Dinamika pasokan mingguan komoditas utama DIY ({evoUnit === 'Liter' ? 'minyak goreng, Liter' : 'Ton'})</p>
             </div>
-            <UnitToggle value={evoUnit} onChange={setEvoUnit} />
+            <div className="flex items-center gap-2">
+              {rankedCommodityNames.length > 8 && (
+                <div className="inline-flex bg-[#F1F5F9] p-0.5 rounded-full border border-[#E2E8F0] text-[10.5px]">
+                  <button
+                    type="button"
+                    onClick={() => setEvoGroup('top8')}
+                    className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer ${evoGroup === 'top8' ? 'bg-white text-[#0A2E5C] shadow-2xs' : 'text-[#64748B]'}`}
+                  >
+                    8 Terbesar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEvoGroup('next')}
+                    className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer ${evoGroup === 'next' ? 'bg-white text-[#0A2E5C] shadow-2xs' : 'text-[#64748B]'}`}
+                  >
+                    Lainnya
+                  </button>
+                </div>
+              )}
+              <UnitToggle value={evoUnit} onChange={(u) => { setEvoUnit(u); setEvoGroup('top8'); }} />
+            </div>
           </div>
 
           <div className="h-60">
@@ -344,7 +381,7 @@ function Tab4TrenAntarwaktuContent() {
                   wrapperStyle={{ zIndex: 99999 }}
                   formatter={(val, name) => [`${formatDecimal(val, 2)} ${evoUnit}`, name]}
                 />
-                {allCommodityNames.map((comm, idx) => (
+                {visibleCommodityNames.map((comm, idx) => (
                   <Area
                     key={comm}
                     type="monotone"
@@ -360,7 +397,7 @@ function Tab4TrenAntarwaktuContent() {
           </div>
 
           <div className="flex flex-wrap justify-center gap-3 text-[10.5px] font-medium text-[#344054] mt-3 pt-3 border-t border-[#F1F5F9]">
-            {allCommodityNames.map((comm, idx) => (
+            {visibleCommodityNames.map((comm, idx) => (
               <span key={comm} className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: commColors[idx % commColors.length] }}></span>
                 {comm}
