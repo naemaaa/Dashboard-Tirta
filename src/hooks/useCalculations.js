@@ -76,26 +76,31 @@ export function useCalculations(options = {}) {
     // 1. Periode Context
     //    selectedPeriode bisa string tunggal atau string[] (multi-select)
     // ─────────────────────────────────────────────────────────────────
-    const pidsWithData = new Set(rawRingkasan.filter(r => !r.is_deleted && (r.volume_ton > 0 || r.volume_liter > 0)).map(r => r.id_periode));
-    const sortedKalender = [...REF_KALENDER]
-      .filter(k => pidsWithData.has(k.id_periode))
+    // M07: urutkan seluruh kalender menurut tanggal untuk mencari minggu TEPAT sebelumnya
+    const fullKalenderSorted = [...(data?.REF_KALENDER || REF_KALENDER)]
       .sort((a, b) => new Date(a.tgl_mulai) - new Date(b.tgl_mulai));
+    const tglMap = new Map(fullKalenderSorted.map(k => [k.id_periode, new Date(k.tgl_mulai).getTime()]));
 
-    // Normalisasi selectedPeriode ke array
-    const periodeArray = Array.isArray(selectedPeriode)
+    const pidsWithData = new Set(rawRingkasan.filter(r => !r.is_deleted && (r.volume_ton > 0 || r.volume_liter > 0)).map(r => r.id_periode));
+    const sortedKalender = fullKalenderSorted.filter(k => pidsWithData.has(k.id_periode));
+
+    // Normalisasi selectedPeriode ke array dan urutkan menurut tanggal (bukan urutan klik)
+    const periodeArrayRaw = Array.isArray(selectedPeriode)
       ? selectedPeriode
       : (selectedPeriode && selectedPeriode !== 'Semua' && selectedPeriode !== 'All')
         ? [selectedPeriode]
         : [];
+    const periodeArray = [...periodeArrayRaw].sort((a, b) => (tglMap.get(a) || 0) - (tglMap.get(b) || 0));
 
     // "Semua periode" (array kosong) = semua minggu yang ada datanya → tetap dirata-rata per minggu
     const isMultiPeriode = periodeArray.length > 1 || (periodeArray.length === 0 && sortedKalender.length > 1);
     const jumlahPeriode  = periodeArray.length || sortedKalender.length || 1;
 
-    // Periode sebelumnya (untuk delta WoW) — menggunakan periode terakhir yang dipilih
-    const lastSelectedPeriode = periodeArray[periodeArray.length - 1] || selectedPeriode;
-    const currPeriodIndex = sortedKalender.findIndex(k => k.id_periode === lastSelectedPeriode);
-    const prevPeriodObj = currPeriodIndex > 0 ? sortedKalender[currPeriodIndex - 1] : null;
+    // M07: minggu pembanding harus TEPAT 1 minggu sebelumnya di kalender; jika tidak ada data → null ("–")
+    const lastSelectedPeriode = periodeArray.length === 1 ? periodeArray[0] : (periodeArray[periodeArray.length - 1] || selectedPeriode);
+    const exactIdx = fullKalenderSorted.findIndex(k => k.id_periode === lastSelectedPeriode);
+    const candidatePrev = (!isMultiPeriode && exactIdx > 0) ? fullKalenderSorted[exactIdx - 1] : null;
+    const prevPeriodObj = (candidatePrev && pidsWithData.has(candidatePrev.id_periode)) ? candidatePrev : null;
 
     // ─────────────────────────────────────────────────────────────────
     // 2. Helper matching functions — GUNAKAN UNIFIED MATCHERS (BUG-4 FIX)
