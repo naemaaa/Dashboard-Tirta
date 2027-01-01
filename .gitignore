@@ -45,3 +45,4 @@ public/data/masterDatabase.json
 src/data/*.xlsx
 *.local.xlsx
 extracted_online_sheets.json
+scratch/
