@@ -455,9 +455,9 @@ export function calculateRespondentLocations(respondents = [], targetKomoditas, 
       kabupaten: kabName,
       lat: Number(r.latitude || r.lat || defaultLat),
       lng: Number(r.longitude || r.lng || defaultLng),
-      komoditas_utama: r.komoditas_utama || 'Beras Medium I',
-      volume_mingguan: r.volume_mingguan || '25.0 Ton',
-      kapasitas_gudang: r.kapasitas_gudang || '100 Ton',
+      komoditas_utama: r.komoditas_utama || '–',
+      volume_mingguan: r.volume_mingguan || '–',
+      kapasitas_gudang: r.kapasitas_gudang || '–',
       alamat: r.alamat || `${kabName}, D.I. Yogyakarta`
     };
   });
