@@ -257,8 +257,8 @@ export function compileWorkbook(wb, refs) {
       tipe_responden: tipeResponden,
       id_responden: idResp,
       nama_responden: resolvedNama,
-      stok_akhir_ton: isLiquid ? 0 : Number(normStok.toFixed(2)),
-      stok_akhir_liter: isLiquid ? Number(normStok.toFixed(2)) : 0,
+      stok_akhir_ton: isLiquid ? 0 : normStok,
+      stok_akhir_liter: isLiquid ? normStok : 0,
       susut_ton: 0,
       susut_liter: 0,
       harga_beli: hargaBeli,
@@ -272,15 +272,15 @@ export function compileWorkbook(wb, refs) {
       id_laporan: `LAP-${idx + 1}_in`,
       ...base,
       jenis_aliran: 'vol_masuk_ton', // kunci aliran tetap _ton; satuan asli ada di satuan_dasar
-      volume_ton: isLiquid ? 0 : Number(normMasuk.toFixed(2)),
-      volume_liter: isLiquid ? Number(normMasuk.toFixed(2)) : 0
+      volume_ton: isLiquid ? 0 : normMasuk,
+      volume_liter: isLiquid ? normMasuk : 0
     });
     laporan_ringkasan.push({
       id_laporan: `LAP-${idx + 1}_out`,
       ...base,
       jenis_aliran: 'vol_keluar_ton',
-      volume_ton: isLiquid ? 0 : Number(normKeluar.toFixed(2)),
-      volume_liter: isLiquid ? Number(normKeluar.toFixed(2)) : 0
+      volume_ton: isLiquid ? 0 : normKeluar,
+      volume_liter: isLiquid ? normKeluar : 0
     });
   });
 
@@ -332,8 +332,8 @@ export function compileWorkbook(wb, refs) {
       nama_responden: prof?.nama_usaha || idResp || undefined,
       tipe_responden: tipeResponden,
       daerah_asal: asal,
-      volume_ton: isLiquid ? 0 : Number(normVol.toFixed(2)),
-      volume_liter: isLiquid ? Number(normVol.toFixed(2)) : 0,
+      volume_ton: isLiquid ? 0 : normVol,
+      volume_liter: isLiquid ? normVol : 0,
       satuan_dasar: komRef.satuan_dasar,
       jenis_pemasok: String(row.jenis_pemasok || '').trim() || (isLuarDiy ? 'Pemasok Luar DIY' : 'Produsen Lokal DIY'),
       luar_diy: isLuarDiy
@@ -384,8 +384,8 @@ export function compileWorkbook(wb, refs) {
       nama_responden: prof?.nama_usaha || idResp || undefined,
       tipe_responden: tipeResponden,
       daerah_tujuan: tujuan,
-      volume_ton: isLiquid ? 0 : Number(normVol.toFixed(2)),
-      volume_liter: isLiquid ? Number(normVol.toFixed(2)) : 0,
+      volume_ton: isLiquid ? 0 : normVol,
+      volume_liter: isLiquid ? normVol : 0,
       satuan_dasar: komRef.satuan_dasar,
       jenis_pembeli: String(row.jenis_pembeli || '').trim() || (isKeluarDiy ? 'Pedagang Luar DIY' : 'Konsumen / Retailer DIY'),
       keluar_diy: isKeluarDiy
