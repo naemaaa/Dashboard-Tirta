@@ -227,11 +227,16 @@ export function calculateTab3RegionPrices(rawRingkasan = [], selectedPeriode, se
         }, 0) / sumVolJual
       : 0;
 
+    const nResponden = new Set(
+      matches.map(r => `${r.id_responden || r.nama_responden}|${r.tipe_responden || ''}`)
+    ).size;
+
     return {
       wilayah: wil.nama_kab_kota,
       hargaJual: Math.round(hj),
       hargaBeli: Math.round(hb),
-      margin: Math.round(hj - hb)
+      margin: Math.round(hj - hb),
+      nResponden
     };
   });
 }
@@ -244,11 +249,9 @@ export function calculateTab3RegionPrices(rawRingkasan = [], selectedPeriode, se
  * Sembunyikan wilayah jika sampel n < 3 untuk menghindari bias.
  */
 export function calculateDisparitasHargaWilayah(regionPrices = []) {
-  const validPrices = regionPrices.filter(r => (r.nResponden || 1) >= 3 && r.hargaJual > 0).map(r => r.hargaJual);
-  if (validPrices.length === 0) {
-    const fallbackPrices = regionPrices.map(r => r.hargaJual).filter(p => p > 0);
-    if (fallbackPrices.length === 0) return 0;
-    return Math.max(...fallbackPrices) - Math.min(...fallbackPrices);
+  const validPrices = regionPrices.filter(r => (r.nResponden ?? 0) >= 3 && r.hargaJual > 0).map(r => r.hargaJual);
+  if (validPrices.length < 2) {
+    return null;
   }
   const maxPrice = Math.max(...validPrices);
   const minPrice = Math.min(...validPrices);
@@ -257,7 +260,7 @@ export function calculateDisparitasHargaWilayah(regionPrices = []) {
 
 export function calculateDisparitasRelatifPct(regionPrices = [], avgDiyJual = 0) {
   const dispNominal = calculateDisparitasHargaWilayah(regionPrices);
-  if (!avgDiyJual || avgDiyJual <= 0) return 0;
+  if (dispNominal === null || !avgDiyJual || avgDiyJual <= 0) return null;
   return Number(((dispNominal / avgDiyJual) * 100).toFixed(1));
 }
 
