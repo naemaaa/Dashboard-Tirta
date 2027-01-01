@@ -317,11 +317,10 @@ export function calculateJumlahDataTerekam(rows = []) {
  * Persentase tetap valid karena pembilang & penyebut menggunakan unit yang sama.
  */
 export function calculatePctLuarDiy(arusMasukRows = []) {
-  // Unit-aware volume getter untuk arus_masuk rows
   const getArusVol = (r) => {
     let vol = 0;
     if (r.satuan_dasar === 'Liter') {
-      vol = Number(r.volume_liter) || Number(r.volume_ton) || 0;
+      vol = Number(r.volume_liter) || 0;
     } else {
       vol = Number(r.volume_ton) || 0;
     }
@@ -330,22 +329,35 @@ export function calculatePctLuarDiy(arusMasukRows = []) {
 
   const totalVol = arusMasukRows.reduce((sum, r) => sum + getArusVol(r), 0) || 0;
   if (totalVol === 0) {
-    return { pctLuarDiy: 0, pctLokal: 0, volLuarDiy: 0, volLokal: 0, totalVol: 0 };
+    return {
+      pctLuarDiy: 0, pctLokal: 0, pctTidakDisebut: 0, pctBelumPasti: 0,
+      volLuarDiy: 0, volLokal: 0, volTidakDisebut: 0, volBelumPasti: 0, totalVol: 0
+    };
   }
 
   const volLuarDiy = arusMasukRows
     .filter(r => r.luar_diy === true)
     .reduce((sum, r) => sum + getArusVol(r), 0);
 
-  const volLokal = Math.max(0, totalVol - volLuarDiy);
-  const pctLuarDiy = (volLuarDiy / totalVol) * 100;
-  const pctLokal = (volLokal / totalVol) * 100;
+  const volLokal = arusMasukRows
+    .filter(r => r.luar_diy === false)
+    .reduce((sum, r) => sum + getArusVol(r), 0);
+
+  const volTidakDisebut = arusMasukRows
+    .filter(r => r.luar_diy == null && (r.klasifikasi_wilayah === 'Tidak disebut' || r.daerah_asal === 'Tidak disebut'))
+    .reduce((sum, r) => sum + getArusVol(r), 0);
+
+  const volBelumPasti = Math.max(0, totalVol - volLuarDiy - volLokal - volTidakDisebut);
 
   return {
-    pctLuarDiy: Number(pctLuarDiy.toFixed(1)),
-    pctLokal: Number(pctLokal.toFixed(1)),
+    pctLuarDiy: Number(((volLuarDiy / totalVol) * 100).toFixed(1)),
+    pctLokal: Number(((volLokal / totalVol) * 100).toFixed(1)),
+    pctTidakDisebut: Number(((volTidakDisebut / totalVol) * 100).toFixed(1)),
+    pctBelumPasti: Number(((volBelumPasti / totalVol) * 100).toFixed(1)),
     volLuarDiy: Number(volLuarDiy.toFixed(2)),
     volLokal: Number(volLokal.toFixed(2)),
+    volTidakDisebut: Number(volTidakDisebut.toFixed(2)),
+    volBelumPasti: Number(volBelumPasti.toFixed(2)),
     totalVol: Number(totalVol.toFixed(2))
   };
 }

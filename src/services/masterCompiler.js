@@ -69,7 +69,7 @@ function classifyPlace(raw, kecamatan) {
 
 function unitMultiplier(rawSatuan, isLiquid) {
   const s = squash(rawSatuan).replace(/[^a-z0-9. ]/g, '');
-  // Minyak goreng selalu liter. Beberapa responden (GK015, KT010, KT023) menulis "kg" di kolom satuan:
+  // Minyak goreng selalu liter. Beberapa responden menulis "kg" di kolom satuan:
   // itu salah ketik untuk liter (dikonfirmasi pemilik data, 12 Nov 2026), jadi tidak dikonversi.
   if (isLiquid) return 1;
   if (s === '' || s === 'undefined') return { m: 0.001, assumed: true }; // kosong → diasumsikan kg
@@ -77,7 +77,9 @@ function unitMultiplier(rawSatuan, isLiquid) {
   if (s.includes('ton')) return { m: 1 };
   if (s.includes('kuintal') || s === 'kw' || s === 'ku') return { m: 0.1 };
   if (s === 'kg' || s === 'kilogram' || s === 'kgs') return { m: 0.001 };
-  return null;                               // ekor / drigen / lainnya → tidak bisa dikonversi ke ton
+  // M10: kesepakatan survei — kata "ekor" pada kolom satuan dibaca sebagai kilogram (tanpa faktor berat per ekor)
+  if (s === 'ekor') return { m: 0.001 };
+  return null;                               // liter pada komoditas kg / drigen / lainnya → tidak dihitung & dicatat
 }
 
 /**
@@ -295,30 +297,49 @@ export function compileWorkbook(wb, refs) {
     return vol * u.m;
   }
 
-  // 4. arus_masuk
+  // 4. arus_masuk (M10: baris asal kosong → "Tidak disebut", tak dikenal → "Belum pasti"; tidak dibuang diam-diam)
   const rawIn = XLSX.utils.sheet_to_json(wb.Sheets['arus_masuk'] || []);
   const arus_masuk = [];
+  let inCounted = 0, inFlagged = 0, inExcluded = 0;
   rawIn.forEach((row, idx) => {
     const pid = row.id_periode || findPeriodeForDate(row.periode_mulai);
-    if (!pid || !REF_KALENDER.some(k => k.id_periode === pid)) { report.skipped.periode++; return; }
+    if (!pid || !REF_KALENDER.some(k => k.id_periode === pid)) { report.skipped.periode++; inExcluded++; return; }
     const komRef = lookupKomoditas(row.komoditas);
-    if (!komRef) { bump(report.skipped.komoditas, String(row.komoditas || '(kosong)').trim()); return; }
+    if (!komRef) { bump(report.skipped.komoditas, String(row.komoditas || '(kosong)').trim()); inExcluded++; return; }
     const wilRef = lookupWilayah(row);
-    if (!wilRef) { bump(report.skipped.kab, String(row.kab_kota_responden || row.kab_kota || '(kosong)').trim()); return; }
+    if (!wilRef) { bump(report.skipped.kab, String(row.kab_kota_responden || row.kab_kota || '(kosong)').trim()); inExcluded++; return; }
     const isLiquid = komRef.satuan_dasar === 'Liter';
 
-    const asal = String(row.daerah_asal ?? '').trim();
-    if (!asal) { report.skipped.asalKosong++; return; }
-
     const normVol = arusVolume(row, isLiquid);
-    if (normVol === null) return;
+    if (normVol === null) { inExcluded++; return; }
 
-    const cls = classifyPlace(asal, kecamatan);
-    if (cls === 'unknown') bump(report.unknownPlaces, `masuk: ${asal}`);
-    const isLuarDiy = cls !== 'diy'; // tak dikenal diperlakukan sebagai luar DIY (dilaporkan di bawah)
+    const rawAsal = String(row.daerah_asal ?? '').trim();
+    let asal = rawAsal;
+    let isLuarDiy = null;
+    let klasifikasiWilayah = 'ok';
+    if (!rawAsal) {
+      report.skipped.asalKosong++;
+      asal = 'Tidak disebut';
+      klasifikasiWilayah = 'Tidak disebut';
+      inFlagged++;
+    } else {
+      const cls = classifyPlace(rawAsal, kecamatan);
+      if (cls === 'luar') {
+        isLuarDiy = true;
+        inCounted++;
+      } else if (cls === 'diy') {
+        isLuarDiy = false;
+        inCounted++;
+      } else {
+        bump(report.unknownPlaces, `masuk: ${rawAsal}`);
+        klasifikasiWilayah = 'Belum pasti';
+        isLuarDiy = null;
+        inFlagged++;
+      }
+    }
+
     const tipeResponden = (row.tipe_responden || 'PB').toLowerCase().includes('produsen') ? 'produsen' : 'pedagang_besar';
     const idResp = String(row.id_responden || '').trim();
-    const prof = respondentProfiles.get(`${idResp}|${tipeResponden}`);
 
     arus_masuk.push({
       id_arus_masuk: `IN-${idx + 1}`,
@@ -335,42 +356,55 @@ export function compileWorkbook(wb, refs) {
       volume_ton: isLiquid ? 0 : normVol,
       volume_liter: isLiquid ? normVol : 0,
       satuan_dasar: komRef.satuan_dasar,
-      jenis_pemasok: String(row.jenis_pemasok || '').trim() || (isLuarDiy ? 'Pemasok Luar DIY' : 'Produsen Lokal DIY'),
-      luar_diy: isLuarDiy
+      jenis_pemasok: String(row.jenis_pemasok || '').trim() || (isLuarDiy === true ? 'Pemasok Luar DIY' : isLuarDiy === false ? 'Produsen Lokal DIY' : klasifikasiWilayah),
+      luar_diy: isLuarDiy,
+      klasifikasi_wilayah: klasifikasiWilayah
     });
   });
 
-  // 5. arus_keluar
+  // 5. arus_keluar (M10: baris tujuan kosong → "Tidak disebut", tak dikenal → "Belum pasti"; tidak dibuang diam-diam)
   const rawOut = XLSX.utils.sheet_to_json(wb.Sheets['arus_keluar'] || []);
   const arus_keluar = [];
+  let outCounted = 0, outFlagged = 0, outExcluded = 0;
   rawOut.forEach((row, idx) => {
     const pid = row.id_periode || findPeriodeForDate(row.periode_mulai);
-    if (!pid || !REF_KALENDER.some(k => k.id_periode === pid)) { report.skipped.periode++; return; }
+    if (!pid || !REF_KALENDER.some(k => k.id_periode === pid)) { report.skipped.periode++; outExcluded++; return; }
     const komRef = lookupKomoditas(row.komoditas);
-    if (!komRef) { bump(report.skipped.komoditas, String(row.komoditas || '(kosong)').trim()); return; }
+    if (!komRef) { bump(report.skipped.komoditas, String(row.komoditas || '(kosong)').trim()); outExcluded++; return; }
     const wilRef = lookupWilayah(row);
-    if (!wilRef) { bump(report.skipped.kab, String(row.kab_kota_responden || row.kab_kota || '(kosong)').trim()); return; }
+    if (!wilRef) { bump(report.skipped.kab, String(row.kab_kota_responden || row.kab_kota || '(kosong)').trim()); outExcluded++; return; }
     const isLiquid = komRef.satuan_dasar === 'Liter';
 
-    const tujuan = String(row.daerah_tujuan ?? '').trim();
-    if (!tujuan) { report.skipped.tujuanKosong++; return; }
-
     const normVol = arusVolume(row, isLiquid);
-    if (normVol === null) return;
+    if (normVol === null) { outExcluded++; return; }
 
-    // Geografi menang atas flag Excel bila nama tempat jelas; flag Excel dipakai bila tak bisa dipastikan.
-    const cls = classifyPlace(tujuan, kecamatan);
-    const flag = squash(row.keluar_diy);
-    let isKeluarDiy;
-    if (cls === 'luar') isKeluarDiy = true;
-    else if (cls === 'diy') isKeluarDiy = false;
-    else {
-      bump(report.unknownPlaces, `keluar: ${tujuan}`);
-      isKeluarDiy = flag.startsWith('y') ? true : flag.startsWith('t') ? false : true;
+    const rawTujuan = String(row.daerah_tujuan ?? '').trim();
+    let tujuan = rawTujuan;
+    let isKeluarDiy = null;
+    let klasifikasiWilayah = 'ok';
+    if (!rawTujuan) {
+      report.skipped.tujuanKosong++;
+      tujuan = 'Tidak disebut';
+      klasifikasiWilayah = 'Tidak disebut';
+      outFlagged++;
+    } else {
+      const cls = classifyPlace(rawTujuan, kecamatan);
+      if (cls === 'luar') {
+        isKeluarDiy = true;
+        outCounted++;
+      } else if (cls === 'diy') {
+        isKeluarDiy = false;
+        outCounted++;
+      } else {
+        bump(report.unknownPlaces, `keluar: ${rawTujuan}`);
+        klasifikasiWilayah = 'Belum pasti';
+        isKeluarDiy = null;
+        outFlagged++;
+      }
     }
+
     const tipeResponden = (row.tipe_responden || 'PB').toLowerCase().includes('produsen') ? 'produsen' : 'pedagang_besar';
     const idResp = String(row.id_responden || '').trim();
-    const prof = respondentProfiles.get(`${idResp}|${tipeResponden}`);
 
     arus_keluar.push({
       id_arus_keluar: `OUT-${idx + 1}`,
@@ -387,8 +421,9 @@ export function compileWorkbook(wb, refs) {
       volume_ton: isLiquid ? 0 : normVol,
       volume_liter: isLiquid ? normVol : 0,
       satuan_dasar: komRef.satuan_dasar,
-      jenis_pembeli: String(row.jenis_pembeli || '').trim() || (isKeluarDiy ? 'Pedagang Luar DIY' : 'Konsumen / Retailer DIY'),
-      keluar_diy: isKeluarDiy
+      jenis_pembeli: String(row.jenis_pembeli || '').trim() || (isKeluarDiy === true ? 'Pedagang Luar DIY' : isKeluarDiy === false ? 'Konsumen / Retailer DIY' : klasifikasiWilayah),
+      keluar_diy: isKeluarDiy,
+      klasifikasi_wilayah: klasifikasiWilayah
     });
   });
 
@@ -447,7 +482,14 @@ export function compileWorkbook(wb, refs) {
     arus_masuk,
     arus_keluar,
     respondents,
-    quality_issues: []
+    quality_issues: [],
+    reconciliation: {
+      arusMasuk: { total: rawIn.length, dihitung: inCounted, ditandai: inFlagged, tidakDihitung: inExcluded },
+      arusKeluar: { total: rawOut.length, dihitung: outCounted, ditandai: outFlagged, tidakDihitung: outExcluded },
+      skipped: report.skipped,
+      assumedKg: report.assumedKg,
+      unknownPlaces: report.unknownPlaces,
+    }
   };
 
   return {
