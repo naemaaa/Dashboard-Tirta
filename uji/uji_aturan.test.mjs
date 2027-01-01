@@ -172,3 +172,24 @@ test('M03: calculateGeospatialFlows memisahkan Ton dan Liter saat Semua Komodita
   assert.equal(tonRes.totalFlowVolume, 10);
   assert.equal(literRes.totalFlowVolume, 5000);
 });
+
+test('M05: public/data/masterDatabase.json bebas nama_narasumber, nama_usaha, dan nama usaha di nama_responden', async () => {
+  const fs = await import('node:fs');
+  const jsonPath = 'public/data/masterDatabase.json';
+  if (!fs.existsSync(jsonPath)) return;
+  const d = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  const checkList = (rows, label) => {
+    for (const r of rows || []) {
+      assert.equal('nama_narasumber' in r, false, `${label}: nama_narasumber tidak boleh ada`);
+      assert.equal('nama_usaha' in r, false, `${label}: nama_usaha tidak boleh ada`);
+      assert.equal('telepon' in r, false, `${label}: telepon tidak boleh ada`);
+      if (r.nama_responden !== undefined && r.id_responden !== undefined) {
+        assert.equal(r.nama_responden, r.id_responden, `${label}: nama_responden harus sama dengan id_responden`);
+      }
+    }
+  };
+  checkList(d.laporan_ringkasan, 'laporan_ringkasan');
+  checkList(d.arus_masuk, 'arus_masuk');
+  checkList(d.arus_keluar, 'arus_keluar');
+  checkList(d.respondents, 'respondents');
+});
