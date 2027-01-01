@@ -211,10 +211,15 @@ export function calculateGeospatialFlows(
   selectedWilayah = 'Semua',
   flowMode = 'all', // 'all', 'inflow', 'outflow'
   selectedKlaster = 'semua',
-  jumlahPeriode = 1
+  jumlahPeriode = 1,
+  unitFilter = null // 'Ton' | 'Liter' | null (otomatis bila komoditas spesifik)
 ) {
   const routesMap = new Map();
   const div = jumlahPeriode > 1 ? jumlahPeriode : 1;
+  const isAllKom = !selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'Semua Komoditas' || selectedKomoditas === 'All';
+  const activeUnit = isAllKom
+    ? (unitFilter === 'Liter' ? 'Liter' : 'Ton')
+    : (String(selectedKomoditas).toLowerCase().includes('minyak') || String(selectedKomoditas).toLowerCase().includes('liter') ? 'Liter' : 'Ton');
 
   const matchPeriodeLocal = (p) => {
     if (!selectedPeriode || selectedPeriode === 'Semua' || selectedPeriode === 'All') return true;
@@ -225,8 +230,13 @@ export function calculateGeospatialFlows(
   };
 
   const matchKomLocal = (k) => {
-    if (!selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'Semua Komoditas' || selectedKomoditas === 'All') return true;
+    if (isAllKom) return true;
     return matchKomoditasUnified(k, selectedKomoditas);
+  };
+
+  const matchUnitLocal = (row) => {
+    const rowUnit = row?.satuan_dasar === 'Liter' ? 'Liter' : 'Ton';
+    return rowUnit === activeUnit;
   };
 
   const matchWilLocal = (w) => {
@@ -236,21 +246,23 @@ export function calculateGeospatialFlows(
 
   const getFlowRowVolume = (row) => {
     if (!row) return 0;
-    if (row.satuan_dasar === 'Liter' || Number(row.volume_liter) > 0) {
+    if (activeUnit === 'Liter') {
       return Number(row.volume_liter) || 0;
     }
-    return Number(row.volume_ton) || Number(row.Value) || 0;
+    return Number(row.volume_ton) || 0;
   };
 
   // 1. Process Arus Masuk (From: daerah_asal -> To: kab_kota DIY)
   if (flowMode === 'all' || flowMode === 'inflow') {
     arusMasuk.forEach(row => {
       if (!matchPeriodeLocal(row.id_periode) || !matchKomLocal(row.komoditas || row.id_komoditas)) return;
+      if (!matchUnitLocal(row)) return;
       if (selectedWilayah !== 'Semua' && selectedWilayah !== 'Semua Wilayah DIY' && !matchWilLocal(row.kab_kota)) return;
       if (!matchKlasterUnified(row.tipe_responden, selectedKlaster)) return;
 
-      const fromName = row.daerah_asal || 'Luar DIY Lainnya';
-      const toName = row.kab_kota || 'Kab. Sleman';
+      const fromName = row.daerah_asal || 'Tidak disebut';
+      const toName = row.kab_kota;
+      if (!toName) return;
       const vol = getFlowRowVolume(row) / div;
       if (vol <= 0) return;
 
@@ -269,9 +281,10 @@ export function calculateGeospatialFlows(
           fromLabel: fromNode.label || fromName,
           toLabel: toNode.label || toName,
           volume: 0,
+          unit: activeUnit,
           commodity: row.komoditas,
           isExternal: Boolean(row.luar_diy),
-          partnerType: row.jenis_pemasok || row.nama_responden || row.tipe_responden || 'Pemasok Pangan'
+          partnerType: row.jenis_pemasok || row.tipe_responden || 'Pemasok Pangan'
         });
       }
       routesMap.get(key).volume += vol;
@@ -282,11 +295,13 @@ export function calculateGeospatialFlows(
   if (flowMode === 'all' || flowMode === 'outflow') {
     arusKeluar.forEach(row => {
       if (!matchPeriodeLocal(row.id_periode) || !matchKomLocal(row.komoditas || row.id_komoditas)) return;
+      if (!matchUnitLocal(row)) return;
       if (selectedWilayah !== 'Semua' && selectedWilayah !== 'Semua Wilayah DIY' && !matchWilLocal(row.kab_kota)) return;
       if (!matchKlasterUnified(row.tipe_responden, selectedKlaster)) return;
 
-      const fromName = row.kab_kota || 'Kab. Sleman';
-      const toName = row.daerah_tujuan || 'Lainnya (DIY)';
+      const fromName = row.kab_kota;
+      if (!fromName) return;
+      const toName = row.daerah_tujuan || 'Tidak disebut';
       const vol = getFlowRowVolume(row) / div;
       if (vol <= 0) return;
 
@@ -305,9 +320,10 @@ export function calculateGeospatialFlows(
           fromLabel: fromNode.label || fromName,
           toLabel: toNode.label || toName,
           volume: 0,
+          unit: activeUnit,
           commodity: row.komoditas,
           isExternal: Boolean(row.luar_diy || row.keluar_diy),
-          partnerType: row.jenis_pembeli || row.nama_responden || row.tipe_responden || 'Distribusi Pangan'
+          partnerType: row.jenis_pembeli || row.tipe_responden || 'Distribusi Pangan'
         });
       }
       routesMap.get(key).volume += vol;
@@ -377,7 +393,8 @@ export function calculateGeospatialFlows(
   return {
     routes,
     totalFlowVolume: Number(totalFlowVolume.toFixed(2)),
-    nodeStats
+    nodeStats,
+    unit: activeUnit
   };
 }
 

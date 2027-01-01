@@ -69,6 +69,8 @@ export function FoodFlowMap({
   selectedWilayah,
   selectedKlaster = 'semua',
   jumlahPeriode = 1,
+  flowUnit: flowUnitProp = 'Ton',
+  onChangeFlowUnit,
   onSelectWilayah
 }) {
   const { isRespondentUnlocked } = useDashboardStore();
@@ -95,7 +97,7 @@ export function FoodFlowMap({
   const rawRespondents = dataset?.respondents || [];
 
   // Calculate Geospatial Flow Routes
-  const { routes, totalFlowVolume, nodeStats } = useMemo(() => {
+  const { routes, totalFlowVolume, nodeStats, unit: activeFlowUnit } = useMemo(() => {
     return calculateGeospatialFlows(
       rawArusMasuk,
       rawArusKeluar,
@@ -104,9 +106,10 @@ export function FoodFlowMap({
       selectedNodeName || selectedWilayah,
       flowDirection,
       selectedKlaster,
-      jumlahPeriode
+      jumlahPeriode,
+      flowUnitProp
     );
-  }, [rawArusMasuk, rawArusKeluar, selectedPeriode, selectedKomoditas, selectedNodeName, selectedWilayah, flowDirection, selectedKlaster, jumlahPeriode]);
+  }, [rawArusMasuk, rawArusKeluar, selectedPeriode, selectedKomoditas, selectedNodeName, selectedWilayah, flowDirection, selectedKlaster, jumlahPeriode, flowUnitProp]);
 
   // Calculate Pinpoint Respondents
   const respondentLocations = useMemo(() => {
@@ -235,8 +238,7 @@ export function FoodFlowMap({
 
     const maxVol = routes.length > 0 ? Math.max(...routes.map(r => r.volume)) : 1;
 
-    const isLiter = selectedKomoditas && selectedKomoditas.toLowerCase().includes('liter');
-    const flowUnit = isLiter ? 'Liter' : 'Ton';
+    const flowUnit = activeFlowUnit || flowUnitProp || 'Ton';
 
     if (mapMode === 'flow') {
       // 2A. Render Flow Arcs
@@ -319,8 +321,8 @@ export function FoodFlowMap({
               ${node.sentra ? `Sentra: ${node.sentra}` : 'Hub Wilayah DIY'}
             </div>
             <div style="border-top: 1px solid #e2e8f0; padding-top: 6px; line-height: 1.5;">
-              <div><strong>Total Masuk:</strong> ${(node.totalIn || 0).toFixed(1)} {flowUnit}</div>
-              <div><strong>Total Keluar:</strong> ${(node.totalOut || 0).toFixed(1)} {flowUnit}</div>
+              <div><strong>Total Masuk:</strong> ${(node.totalIn || 0).toFixed(1)} ${flowUnit}</div>
+              <div><strong>Total Keluar:</strong> ${(node.totalOut || 0).toFixed(1)} ${flowUnit}</div>
             </div>
           </div>
         `;
@@ -406,7 +408,7 @@ export function FoodFlowMap({
       });
     }
 
-  }, [mapMode, routes, nodeStats, respondentLocations, activeRouteId, selectedNodeName, selectedRespondent, isRespondentUnlocked]);
+  }, [mapMode, routes, nodeStats, respondentLocations, activeRouteId, selectedNodeName, selectedRespondent, isRespondentUnlocked, activeFlowUnit, flowUnitProp]);
 
   // Handler for selecting a respondent (from map click or facility list click)
   const handleSelectRespondent = (resp, flyTo = true) => {
@@ -505,6 +507,22 @@ export function FoodFlowMap({
           </div>
 
           {/* Sub Controls for Flow Map */}
+          {mapMode === 'flow' && onChangeFlowUnit && (
+            <div className="inline-flex bg-[#F2F4F7] p-1 rounded-full border border-[#E4E7EC] text-xs" title="Pisahkan satuan Ton dan Liter (tidak dijumlahkan)">
+              {['Ton', 'Liter'].map((u) => (
+                <button
+                  key={u}
+                  onClick={() => onChangeFlowUnit(u)}
+                  className={`px-3 py-1 rounded-full font-medium cursor-pointer ${
+                    activeFlowUnit === u ? 'bg-[#0A2E5C] text-white font-bold' : 'text-[#667085] hover:bg-white/60'
+                  }`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+          )}
+
           {mapMode === 'flow' && (
             <div className="inline-flex bg-[#F2F4F7] p-1 rounded-full border border-[#E4E7EC] text-xs">
               <button
@@ -624,7 +642,7 @@ export function FoodFlowMap({
             <Boxes className="w-4 h-4 text-[#0D3E77]" />
             <h4 className="text-xs font-bold text-[#101828] uppercase tracking-wider">
               {mapMode === 'flow'
-                ? `Rute Aliran Terbesar — Total: ${totalFlowVolume.toLocaleString('id-ID')} ${(selectedKomoditas && selectedKomoditas.toLowerCase().includes('liter')) ? 'Liter' : 'Ton'} (${routes.length} Rute)`
+                ? `Rute Aliran Terbesar — Total: ${totalFlowVolume.toLocaleString('id-ID')} ${activeFlowUnit || flowUnitProp} (${routes.length} Rute)`
                 : `Daftar Fasilitas Responden Terdaftar (${respondentLocations.length} Fasilitas)`
               }
             </h4>
@@ -638,8 +656,7 @@ export function FoodFlowMap({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             {routes.slice(0, 4).map((r, i) => {
               const pct = totalFlowVolume > 0 ? ((r.volume / totalFlowVolume) * 100).toFixed(1) : 0;
-              const isLiterRoute = selectedKomoditas && selectedKomoditas.toLowerCase().includes('liter');
-              const cardUnit = isLiterRoute ? 'Liter' : 'Ton';
+              const cardUnit = r.unit || activeFlowUnit || flowUnitProp;
               return (
                 <div
                   key={r.id}

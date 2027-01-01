@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDashboardStore } from '../../store/useDashboardStore';
 import { useCalculations } from '../../hooks/useCalculations';
 import { GlobalFilterBar } from '../common/GlobalFilterBar';
@@ -17,6 +17,9 @@ export function Tab5PetaArus() {
     setSelectedWilayah
   } = useDashboardStore();
 
+  const [mapUnit, setMapUnit] = useState('Ton');
+  const isAllKom = !selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'Semua Komoditas' || selectedKomoditas === 'All';
+
   const {
     currentMetrics = {},
     top5Origins = [],
@@ -25,9 +28,12 @@ export function Tab5PetaArus() {
     pctLokalKeluar = 0,
     dominantUnit = 'Ton',
     jumlahPeriode = 1
-  } = useCalculations() || {};
+  } = useCalculations({ flowUnit: mapUnit }) || {};
 
-  const unitLabel = dominantUnit === 'Mixed' ? 'Ton / Liter' : (dominantUnit || 'Ton');
+  const activeUnit = isAllKom
+    ? mapUnit
+    : (dominantUnit === 'Liter' || String(selectedKomoditas).toLowerCase().includes('minyak') ? 'Liter' : 'Ton');
+  const unitLabel = activeUnit;
   const topOrigin = top5Origins[0];
   const topDest = top5Destinations[0];
   const neraca = currentMetrics.neracaBersih || 0;
@@ -122,6 +128,8 @@ export function Tab5PetaArus() {
         selectedWilayah={selectedWilayah}
         selectedKlaster={selectedKlaster}
         jumlahPeriode={jumlahPeriode}
+        flowUnit={activeUnit}
+        onChangeFlowUnit={isAllKom ? setMapUnit : undefined}
         onSelectWilayah={setSelectedWilayah}
       />
 

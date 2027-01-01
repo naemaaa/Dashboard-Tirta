@@ -50,7 +50,8 @@ import {
   matchKlasterUnified,
 } from '../calculations/index.js';
 
-export function useCalculations() {
+export function useCalculations(options = {}) {
+  const flowUnitOption = options?.flowUnit || 'Ton';
   const {
     data,
     selectedPeriode,
@@ -106,21 +107,28 @@ export function useCalculations() {
     // 3. Filter function untuk laporan_ringkasan
     //    Support multi-periode: jika periodeArray kosong → semua periode
     // ─────────────────────────────────────────────────────────────────
+    const isAllKomoditas = !selectedKomoditas || selectedKomoditas === 'Semua' || selectedKomoditas === 'Semua Komoditas' || selectedKomoditas === 'All';
+    const activeFlowUnit = isAllKomoditas
+      ? (flowUnitOption === 'Liter' ? 'Liter' : 'Ton')
+      : (String(selectedKomoditas).toLowerCase().includes('minyak') || String(selectedKomoditas).toLowerCase().includes('liter') ? 'Liter' : 'Ton');
+
     const filterRingkasan = (rows, override = {}) => {
       const targetPeriodeArr = override.periode !== undefined
         ? (Array.isArray(override.periode) ? override.periode : override.periode ? [override.periode] : [])
         : periodeArray;
 
-      const safeKomoditas   = (selectedKomoditas === 'Semua' || selectedKomoditas === 'Semua Komoditas') ? REF_KOMODITAS[0].nama_komoditas : selectedKomoditas;
-      const targetKomoditas = override.komoditas !== undefined ? override.komoditas : safeKomoditas;
+      const targetKomoditas = override.komoditas !== undefined ? override.komoditas : selectedKomoditas;
       const targetWilayah   = override.wilayah   !== undefined ? override.wilayah   : selectedWilayah;
       const targetKlaster   = override.klaster   !== undefined ? override.klaster   : selectedKlaster;
+      const useAllUnit      = override.komoditas === undefined && isAllKomoditas;
 
       return rows.filter(r => {
         if (r.is_deleted) return false;
         // Multi-periode filter: jika array kosong → semua periode
         if (targetPeriodeArr.length > 0 && !targetPeriodeArr.includes(r.id_periode)) return false;
         if (!matchKomoditasUnified(r.komoditas || r.id_komoditas, targetKomoditas)) return false;
+        // M03: saat Semua Komoditas dipilih, pisahkan Ton dan Liter (tidak pernah dicampur)
+        if (useAllUnit && (r.satuan_dasar === 'Liter' ? 'Liter' : 'Ton') !== activeFlowUnit) return false;
         if (!matchWilayahUnified(r.kab_kota || r.id_kab_kota, targetWilayah)) return false;
         if (!matchKlasterUnified(r.tipe_responden, targetKlaster)) return false;
         return true;
@@ -216,6 +224,8 @@ export function useCalculations() {
       return rows.filter(r => {
         if (periodeArray.length > 0 && !periodeArray.includes(r.id_periode)) return false;
         if (!matchKomoditasUnified(r.komoditas || r.id_komoditas, selectedKomoditas)) return false;
+        // M03: pisahkan Ton dan Liter pada arus masuk/keluar
+        if ((r.satuan_dasar === 'Liter' ? 'Liter' : 'Ton') !== activeFlowUnit) return false;
         if (!matchWilayahUnified(r.kab_kota || r.id_kab_kota, selectedWilayah)) return false;
         if (!matchKlasterUnified(r.tipe_responden, selectedKlaster)) return false;
         return true;
@@ -230,8 +240,8 @@ export function useCalculations() {
     const pctLuarDiy   = typeof pasokanStats === 'number' ? pasokanStats : (pasokanStats?.pctLuarDiy || 0);
 
     // Saluran Keluar: Pengiriman Antardaerah (ke Luar DIY) vs Tujuan Dalam DIY
-    // Unit-aware: minyak goreng tersimpan di volume_liter
-    const flowVol = (r) => Number(r.volume_ton) || Number(r.volume_liter) || 0;
+    // Unit-aware: minyak goreng tersimpan di volume_liter, lainnya di volume_ton
+    const flowVol = (r) => activeFlowUnit === 'Liter' ? (Number(r.volume_liter) || 0) : (Number(r.volume_ton) || 0);
     const flowDiv = jumlahPeriode > 1 ? jumlahPeriode : 1;
     const totalKeluarFlow        = filteredArusKeluar.reduce((a, b) => a + flowVol(b), 0);
     const volPengirimanLuarDiy   = filteredArusKeluar.filter(r => r.keluar_diy).reduce((a, b) => a + flowVol(b), 0);
@@ -396,7 +406,7 @@ export function useCalculations() {
   }, [
     data, ewsDatabase,
     selectedPeriode, selectedKomoditas, selectedWilayah, selectedKlaster,
-    tab2Responden,
+    tab2Responden, flowUnitOption,
   ]);
 
   return calculations;
