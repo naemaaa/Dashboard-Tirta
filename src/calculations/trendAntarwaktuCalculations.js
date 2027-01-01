@@ -70,8 +70,7 @@ export function calculateHistoricalTrends(
       hargaBeli: avgHb,
       hargaJual: avgHj,
       marginRp: marRp,
-      marginPct: marPct,
-      tpidRef: 13500 // Garis referensi benchmark inflasi pangan
+      marginPct: marPct
     };
   });
 }

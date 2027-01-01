@@ -223,7 +223,6 @@ function Tab3HargaMarjinContent() {
                   <Tooltip
                     formatter={(val, name) => [formatRupiah(val, 0), name === 'hargaBeli' ? 'Harga Beli' : 'Harga Jual']}
                   />
-                  <ReferenceLine y={13500} stroke="#CBD5E1" strokeDasharray="3 3" />
                   <Line type="monotone" dataKey="hargaBeli" stroke="#F59E0B" strokeWidth={2.5} dot={{ r: 3, fill: '#F59E0B' }} />
                   <Line type="monotone" dataKey="hargaJual" stroke="#0EA5E9" strokeWidth={2.5} dot={{ r: 3, fill: '#0EA5E9' }} />
                 </LineChart>
